@@ -260,6 +260,20 @@
   .dialog__actions{display:flex;gap:2mm;justify-content:flex-end;flex-wrap:wrap}
   .dialog__file{font:inherit;max-width:100%}
   .dialog__hint{margin-bottom:2mm;color:#666;font-size:9pt}
+  .dialog__preview{margin-bottom:3mm}
+  .dialog__preview[hidden]{display:none}
+  .dialog__text{
+    width:100%;
+    height:30vh;
+    min-height:36mm;
+    margin-bottom:2mm;
+    padding:2mm 3mm;
+    border:.75pt solid #000;
+    background:#fff;
+    color:#000;
+    font:10pt/1.45 "Consolas","Courier New",monospace;
+    resize:vertical;
+  }
 
   @media screen and (max-width:820px){
     body{padding:4mm 3mm 0}
@@ -446,11 +460,22 @@
     <h2 class="dialog__title">Данные вишлиста</h2>
     <section class="dialog__section">
       <h3 class="dialog__subtitle">Экспорт</h3>
-      <p class="dialog__hint">Отметьте группы, которые нужно передать, или скачайте всё.</p>
+      <p class="dialog__hint">Отметьте группы, затем скачайте JSON или скопируйте текст для чата.</p>
       <div class="dialog__groups" id="exportGroups"></div>
       <div class="dialog__actions">
         <button type="button" class="btn btn--ghost" id="exportSelectedBtn">Скачать выбранные</button>
         <button type="button" class="btn btn--primary" id="exportAllBtn">Скачать всё</button>
+      </div>
+      <div class="dialog__actions">
+        <button type="button" class="btn btn--ghost" id="chatTextBtn">Текст для чата</button>
+      </div>
+      <div class="dialog__preview" id="chatPreview" hidden>
+        <textarea class="dialog__text" id="chatText" readonly spellcheck="false"></textarea>
+        <p class="dialog__hint" id="chatStatus"></p>
+        <div class="dialog__actions">
+          <button type="button" class="btn btn--ghost" id="copyChatBtn">Скопировать</button>
+          <button type="button" class="btn btn--ghost" id="downloadChatBtn">Скачать .txt</button>
+        </div>
       </div>
     </section>
     <section class="dialog__section">
@@ -476,6 +501,9 @@
   var dialog = document.getElementById('dataDialog');
   var exportGroups = document.getElementById('exportGroups');
   var importFile = document.getElementById('importFile');
+  var chatPreview = document.getElementById('chatPreview');
+  var chatTextArea = document.getElementById('chatText');
+  var chatStatus = document.getElementById('chatStatus');
   var draggedGroup = null;
 
   var STORAGE_KEY = 'wishlist:v1';
@@ -607,6 +635,75 @@
     var a = document.createElement('a');
     a.href = url;
     a.download = 'wishlist-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  function buildChatText(indices) {
+    var state = readState();
+    var list = Array.isArray(indices)
+      ? indices.map(function (i) { return state.groups[i]; }).filter(Boolean)
+      : state.groups;
+    var lines = ['🎁 ' + (state.title || 'Мой вишлист')];
+    var count = 0;
+    list.forEach(function (group) {
+      var rows = (group.rows || []).filter(function (row) {
+        return String(row.gift || '').trim() || String(row.price || '').trim() || String(row.shop || '').trim();
+      });
+      if (!rows.length) return;
+      lines.push('');
+      lines.push('▍ ' + String(group.title || 'Без названия').trim());
+      rows.forEach(function (row) {
+        var parts = [];
+        if (String(row.gift || '').trim()) parts.push(String(row.gift).trim());
+        if (String(row.price || '').trim()) parts.push(String(row.price).trim());
+        if (String(row.shop || '').trim()) parts.push(String(row.shop).trim());
+        lines.push((row.done ? '✓ ' : '• ') + parts.join(' — '));
+        count++;
+      });
+    });
+    if (!count) {
+      lines.push('');
+      lines.push('Пока пусто');
+    }
+    return lines.join('\n');
+  }
+
+  function fallbackCopy(text) {
+    var area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.top = '0';
+    area.style.left = '0';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    area.remove();
+    return ok;
+  }
+
+  function copyText(text, callback) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(
+        function () { callback(true); },
+        function () { callback(fallbackCopy(text)); }
+      );
+    } else {
+      callback(fallbackCopy(text));
+    }
+  }
+
+  function downloadText(text) {
+    var blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'wishlist-' + new Date().toISOString().slice(0, 10) + '.txt';
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -875,6 +972,9 @@
       label.appendChild(text);
       exportGroups.appendChild(label);
     });
+    chatPreview.hidden = true;
+    chatTextArea.value = '';
+    chatStatus.textContent = '';
     if (typeof dialog.showModal === 'function') dialog.showModal();
     else dialog.setAttribute('open', '');
   }
@@ -892,6 +992,33 @@
       return;
     }
     downloadState(buildExport(indices));
+  }
+
+  function chatTextClick() {
+    var indices = selectedGroupIndexes();
+    if (!indices.length) {
+      window.alert('Выберите хотя бы одну группу.');
+      return;
+    }
+    var text = buildChatText(indices);
+    chatTextArea.value = text;
+    chatPreview.hidden = false;
+    chatStatus.textContent = '';
+    chatPreview.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    copyText(text, function (ok) {
+      chatStatus.textContent = ok
+        ? 'Скопировано в буфер — вставьте в чат.'
+        : 'Нажмите «Скопировать» или выделите текст вручную.';
+    });
+  }
+
+  function copyChatClick() {
+    if (!chatTextArea.value) return;
+    copyText(chatTextArea.value, function (ok) {
+      chatStatus.textContent = ok
+        ? 'Скопировано в буфер — вставьте в чат.'
+        : 'Не удалось скопировать — выделите текст вручную.';
+    });
   }
 
   function importFileChange() {
@@ -1081,6 +1208,13 @@
   document.getElementById('dataBtn').addEventListener('click', openDataDialog);
   document.getElementById('exportAllBtn').addEventListener('click', function () { exportGroupsClick(false); });
   document.getElementById('exportSelectedBtn').addEventListener('click', function () { exportGroupsClick(true); });
+  document.getElementById('chatTextBtn').addEventListener('click', chatTextClick);
+  document.getElementById('copyChatBtn').addEventListener('click', copyChatClick);
+  document.getElementById('downloadChatBtn').addEventListener('click', function () {
+    if (!chatTextArea.value) return;
+    downloadText(chatTextArea.value);
+    chatStatus.textContent = 'Файл .txt скачан.';
+  });
   importFile.addEventListener('change', importFileChange);
 
   function init() {
@@ -1114,6 +1248,7 @@
     readState: readState,
     applyState: applyState,
     buildExport: buildExport,
+    buildChatText: buildChatText,
     saveNow: saveNow,
     chunkString: chunkString,
     groups: groups,
