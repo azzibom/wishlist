@@ -109,6 +109,30 @@
     justify-content:center;
     align-items:center;
   }
+  .group__drag{
+    position:absolute;
+    left:-1mm;
+    top:50%;
+    transform:translateY(-50%);
+    width:6mm;
+    height:6mm;
+    cursor:grab;
+  }
+  .group__drag::before{
+    content:"";
+    position:absolute;
+    left:50%;
+    top:50%;
+    width:4mm;
+    height:6mm;
+    transform:translate(-50%,-50%);
+    background-image:radial-gradient(circle, rgba(0,0,0,.3) .4mm, transparent .5mm);
+    background-size:2mm 2mm;
+  }
+  .group__drag:hover::before,
+  .group--dragging .group__drag::before{
+    background-image:radial-gradient(circle, rgba(0,0,0,.6) .4mm, transparent .5mm);
+  }
   .group__name{white-space:pre-wrap}
   .group__tools{
     position:absolute;
@@ -169,6 +193,8 @@
   @media screen{
     .appbar{margin-bottom:4mm}
     .wishlist{margin:0 auto 10mm}
+    .group--dragging{opacity:.45}
+    .group--dragging .group__drag{cursor:grabbing}
     .group__name{cursor:text}
     .group__name:hover{box-shadow:inset 0 -1px 0 #999}
     .group__name--editing{outline:1px dashed #000;outline-offset:2px;background:#fff}
@@ -177,14 +203,14 @@
   @page{size:A4;margin:12mm}
   @media print{
     body{background:#fff;padding:0}
-    .appbar,.group__tools,.insert{display:none}
+    .appbar,.group__tools,.group__drag,.insert{display:none}
     .wishlist{width:auto;min-height:0;margin:0;padding:0;box-shadow:none}
   }
 </style>
 </head>
 <body>
 <div class="appbar">
-  <span class="appbar__tip"><b>Настройка:</b> ↑↓ порядок · +/− строки · × удалить</span>
+  <span class="appbar__tip"><b>Настройка:</b> ↑↓ / перетаскивание за заголовок · +/− строки · × удалить</span>
   <button type="button" class="btn btn--ghost" id="reverseBtn" title="Перевернуть порядок групп">↕ Развернуть</button>
   <button type="button" class="btn btn--primary" id="printBtn">Печать / PDF</button>
 </div>
@@ -201,7 +227,7 @@
     <table class="group__table">
       <colgroup><col class="table-col table-col--gift"><col class="table-col table-col--price"><col class="table-col table-col--shop"></colgroup>
       <tbody>
-        <tr class="group__title-row"><td class="group__title-cell" colspan="3"><div class="group__head"><span class="group__name" title="Кликните, чтобы изменить название">Без ограничения суммы</span><span class="group__tools"><button type="button" class="group__tool" data-act="up" title="Переместить выше" aria-label="Переместить группу выше">↑</button><button type="button" class="group__tool" data-act="down" title="Переместить ниже" aria-label="Переместить группу ниже">↓</button><span class="group__sep" aria-hidden="true"></span><button type="button" class="group__tool" data-act="add" title="Добавить строку" aria-label="Добавить строку">+</button><button type="button" class="group__tool" data-act="del" title="Удалить последнюю строку" aria-label="Удалить последнюю строку">−</button><span class="group__sep" aria-hidden="true"></span><button type="button" class="group__tool" data-act="remove" title="Удалить группу" aria-label="Удалить группу">×</button></span></div></td></tr>
+        <tr class="group__title-row"><td class="group__title-cell" colspan="3"><div class="group__head"><span class="group__drag" draggable="true" title="Перетащите, чтобы изменить порядок" aria-hidden="true"></span><span class="group__name" title="Кликните, чтобы изменить название">Без ограничения суммы</span><span class="group__tools"><button type="button" class="group__tool" data-act="up" title="Переместить выше" aria-label="Переместить группу выше">↑</button><button type="button" class="group__tool" data-act="down" title="Переместить ниже" aria-label="Переместить группу ниже">↓</button><span class="group__sep" aria-hidden="true"></span><button type="button" class="group__tool" data-act="add" title="Добавить строку" aria-label="Добавить строку">+</button><button type="button" class="group__tool" data-act="del" title="Удалить последнюю строку" aria-label="Удалить последнюю строку">−</button><span class="group__sep" aria-hidden="true"></span><button type="button" class="group__tool" data-act="remove" title="Удалить группу" aria-label="Удалить группу">×</button></span></div></td></tr>
         <tr class="group__row"><td class="group__cell group__cell--gift"><span class="group__check"></span></td><td class="group__cell group__cell--price"></td><td class="group__cell group__cell--shop"></td></tr>
         <tr class="group__row"><td class="group__cell group__cell--gift"><span class="group__check"></span></td><td class="group__cell group__cell--price"></td><td class="group__cell group__cell--shop"></td></tr>
         <tr class="group__row"><td class="group__cell group__cell--gift"><span class="group__check"></span></td><td class="group__cell group__cell--price"></td><td class="group__cell group__cell--shop"></td></tr>
@@ -214,7 +240,7 @@
     <table class="group__table">
       <colgroup><col class="table-col table-col--gift"><col class="table-col table-col--price"><col class="table-col table-col--shop"></colgroup>
       <tbody>
-        <tr class="group__title-row"><td class="group__title-cell" colspan="3"><div class="group__head"><span class="group__name" title="Кликните, чтобы изменить название">До 450 000</span><span class="group__tools"><button type="button" class="group__tool" data-act="up" title="Переместить выше" aria-label="Переместить группу выше">↑</button><button type="button" class="group__tool" data-act="down" title="Переместить ниже" aria-label="Переместить группу ниже">↓</button><span class="group__sep" aria-hidden="true"></span><button type="button" class="group__tool" data-act="add" title="Добавить строку" aria-label="Добавить строку">+</button><button type="button" class="group__tool" data-act="del" title="Удалить последнюю строку" aria-label="Удалить последнюю строку">−</button><span class="group__sep" aria-hidden="true"></span><button type="button" class="group__tool" data-act="remove" title="Удалить группу" aria-label="Удалить группу">×</button></span></div></td></tr>
+        <tr class="group__title-row"><td class="group__title-cell" colspan="3"><div class="group__head"><span class="group__drag" draggable="true" title="Перетащите, чтобы изменить порядок" aria-hidden="true"></span><span class="group__name" title="Кликните, чтобы изменить название">До 450 000</span><span class="group__tools"><button type="button" class="group__tool" data-act="up" title="Переместить выше" aria-label="Переместить группу выше">↑</button><button type="button" class="group__tool" data-act="down" title="Переместить ниже" aria-label="Переместить группу ниже">↓</button><span class="group__sep" aria-hidden="true"></span><button type="button" class="group__tool" data-act="add" title="Добавить строку" aria-label="Добавить строку">+</button><button type="button" class="group__tool" data-act="del" title="Удалить последнюю строку" aria-label="Удалить последнюю строку">−</button><span class="group__sep" aria-hidden="true"></span><button type="button" class="group__tool" data-act="remove" title="Удалить группу" aria-label="Удалить группу">×</button></span></div></td></tr>
         <tr class="group__row"><td class="group__cell group__cell--gift"><span class="group__check"></span></td><td class="group__cell group__cell--price"></td><td class="group__cell group__cell--shop"></td></tr>
         <tr class="group__row"><td class="group__cell group__cell--gift"><span class="group__check"></span></td><td class="group__cell group__cell--price"></td><td class="group__cell group__cell--shop"></td></tr>
         <tr class="group__row"><td class="group__cell group__cell--gift"><span class="group__check"></span></td><td class="group__cell group__cell--price"></td><td class="group__cell group__cell--shop"></td></tr>
@@ -227,7 +253,7 @@
     <table class="group__table">
       <colgroup><col class="table-col table-col--gift"><col class="table-col table-col--price"><col class="table-col table-col--shop"></colgroup>
       <tbody>
-        <tr class="group__title-row"><td class="group__title-cell" colspan="3"><div class="group__head"><span class="group__name" title="Кликните, чтобы изменить название">До 270 000</span><span class="group__tools"><button type="button" class="group__tool" data-act="up" title="Переместить выше" aria-label="Переместить группу выше">↑</button><button type="button" class="group__tool" data-act="down" title="Переместить ниже" aria-label="Переместить группу ниже">↓</button><span class="group__sep" aria-hidden="true"></span><button type="button" class="group__tool" data-act="add" title="Добавить строку" aria-label="Добавить строку">+</button><button type="button" class="group__tool" data-act="del" title="Удалить последнюю строку" aria-label="Удалить последнюю строку">−</button><span class="group__sep" aria-hidden="true"></span><button type="button" class="group__tool" data-act="remove" title="Удалить группу" aria-label="Удалить группу">×</button></span></div></td></tr>
+        <tr class="group__title-row"><td class="group__title-cell" colspan="3"><div class="group__head"><span class="group__drag" draggable="true" title="Перетащите, чтобы изменить порядок" aria-hidden="true"></span><span class="group__name" title="Кликните, чтобы изменить название">До 270 000</span><span class="group__tools"><button type="button" class="group__tool" data-act="up" title="Переместить выше" aria-label="Переместить группу выше">↑</button><button type="button" class="group__tool" data-act="down" title="Переместить ниже" aria-label="Переместить группу ниже">↓</button><span class="group__sep" aria-hidden="true"></span><button type="button" class="group__tool" data-act="add" title="Добавить строку" aria-label="Добавить строку">+</button><button type="button" class="group__tool" data-act="del" title="Удалить последнюю строку" aria-label="Удалить последнюю строку">−</button><span class="group__sep" aria-hidden="true"></span><button type="button" class="group__tool" data-act="remove" title="Удалить группу" aria-label="Удалить группу">×</button></span></div></td></tr>
         <tr class="group__row"><td class="group__cell group__cell--gift"><span class="group__check"></span></td><td class="group__cell group__cell--price"></td><td class="group__cell group__cell--shop"></td></tr>
         <tr class="group__row"><td class="group__cell group__cell--gift"><span class="group__check"></span></td><td class="group__cell group__cell--price"></td><td class="group__cell group__cell--shop"></td></tr>
         <tr class="group__row"><td class="group__cell group__cell--gift"><span class="group__check"></span></td><td class="group__cell group__cell--price"></td><td class="group__cell group__cell--shop"></td></tr>
@@ -240,7 +266,7 @@
     <table class="group__table">
       <colgroup><col class="table-col table-col--gift"><col class="table-col table-col--price"><col class="table-col table-col--shop"></colgroup>
       <tbody>
-        <tr class="group__title-row"><td class="group__title-cell" colspan="3"><div class="group__head"><span class="group__name" title="Кликните, чтобы изменить название">До 40 000</span><span class="group__tools"><button type="button" class="group__tool" data-act="up" title="Переместить выше" aria-label="Переместить группу выше">↑</button><button type="button" class="group__tool" data-act="down" title="Переместить ниже" aria-label="Переместить группу ниже">↓</button><span class="group__sep" aria-hidden="true"></span><button type="button" class="group__tool" data-act="add" title="Добавить строку" aria-label="Добавить строку">+</button><button type="button" class="group__tool" data-act="del" title="Удалить последнюю строку" aria-label="Удалить последнюю строку">−</button><span class="group__sep" aria-hidden="true"></span><button type="button" class="group__tool" data-act="remove" title="Удалить группу" aria-label="Удалить группу">×</button></span></div></td></tr>
+        <tr class="group__title-row"><td class="group__title-cell" colspan="3"><div class="group__head"><span class="group__drag" draggable="true" title="Перетащите, чтобы изменить порядок" aria-hidden="true"></span><span class="group__name" title="Кликните, чтобы изменить название">До 40 000</span><span class="group__tools"><button type="button" class="group__tool" data-act="up" title="Переместить выше" aria-label="Переместить группу выше">↑</button><button type="button" class="group__tool" data-act="down" title="Переместить ниже" aria-label="Переместить группу ниже">↓</button><span class="group__sep" aria-hidden="true"></span><button type="button" class="group__tool" data-act="add" title="Добавить строку" aria-label="Добавить строку">+</button><button type="button" class="group__tool" data-act="del" title="Удалить последнюю строку" aria-label="Удалить последнюю строку">−</button><span class="group__sep" aria-hidden="true"></span><button type="button" class="group__tool" data-act="remove" title="Удалить группу" aria-label="Удалить группу">×</button></span></div></td></tr>
         <tr class="group__row"><td class="group__cell group__cell--gift"><span class="group__check"></span></td><td class="group__cell group__cell--price"></td><td class="group__cell group__cell--shop"></td></tr>
         <tr class="group__row"><td class="group__cell group__cell--gift"><span class="group__check"></span></td><td class="group__cell group__cell--price"></td><td class="group__cell group__cell--shop"></td></tr>
         <tr class="group__row"><td class="group__cell group__cell--gift"><span class="group__check"></span></td><td class="group__cell group__cell--price"></td><td class="group__cell group__cell--shop"></td></tr>
@@ -253,7 +279,7 @@
     <table class="group__table">
       <colgroup><col class="table-col table-col--gift"><col class="table-col table-col--price"><col class="table-col table-col--shop"></colgroup>
       <tbody>
-        <tr class="group__title-row"><td class="group__title-cell" colspan="3"><div class="group__head"><span class="group__name" title="Кликните, чтобы изменить название">До 20 000</span><span class="group__tools"><button type="button" class="group__tool" data-act="up" title="Переместить выше" aria-label="Переместить группу выше">↑</button><button type="button" class="group__tool" data-act="down" title="Переместить ниже" aria-label="Переместить группу ниже">↓</button><span class="group__sep" aria-hidden="true"></span><button type="button" class="group__tool" data-act="add" title="Добавить строку" aria-label="Добавить строку">+</button><button type="button" class="group__tool" data-act="del" title="Удалить последнюю строку" aria-label="Удалить последнюю строку">−</button><span class="group__sep" aria-hidden="true"></span><button type="button" class="group__tool" data-act="remove" title="Удалить группу" aria-label="Удалить группу">×</button></span></div></td></tr>
+        <tr class="group__title-row"><td class="group__title-cell" colspan="3"><div class="group__head"><span class="group__drag" draggable="true" title="Перетащите, чтобы изменить порядок" aria-hidden="true"></span><span class="group__name" title="Кликните, чтобы изменить название">До 20 000</span><span class="group__tools"><button type="button" class="group__tool" data-act="up" title="Переместить выше" aria-label="Переместить группу выше">↑</button><button type="button" class="group__tool" data-act="down" title="Переместить ниже" aria-label="Переместить группу ниже">↓</button><span class="group__sep" aria-hidden="true"></span><button type="button" class="group__tool" data-act="add" title="Добавить строку" aria-label="Добавить строку">+</button><button type="button" class="group__tool" data-act="del" title="Удалить последнюю строку" aria-label="Удалить последнюю строку">−</button><span class="group__sep" aria-hidden="true"></span><button type="button" class="group__tool" data-act="remove" title="Удалить группу" aria-label="Удалить группу">×</button></span></div></td></tr>
         <tr class="group__row"><td class="group__cell group__cell--gift"><span class="group__check"></span></td><td class="group__cell group__cell--price"></td><td class="group__cell group__cell--shop"></td></tr>
         <tr class="group__row"><td class="group__cell group__cell--gift"><span class="group__check"></span></td><td class="group__cell group__cell--price"></td><td class="group__cell group__cell--shop"></td></tr>
         <tr class="group__row"><td class="group__cell group__cell--gift"><span class="group__check"></span></td><td class="group__cell group__cell--price"></td><td class="group__cell group__cell--shop"></td></tr>
@@ -266,21 +292,7 @@
     <table class="group__table">
       <colgroup><col class="table-col table-col--gift"><col class="table-col table-col--price"><col class="table-col table-col--shop"></colgroup>
       <tbody>
-        <tr class="group__title-row"><td class="group__title-cell" colspan="3"><div class="group__head"><span class="group__name" title="Кликните, чтобы изменить название">До 4 000</span><span class="group__tools"><button type="button" class="group__tool" data-act="up" title="Переместить выше" aria-label="Переместить группу выше">↑</button><button type="button" class="group__tool" data-act="down" title="Переместить ниже" aria-label="Переместить группу ниже">↓</button><span class="group__sep" aria-hidden="true"></span><button type="button" class="group__tool" data-act="add" title="Добавить строку" aria-label="Добавить строку">+</button><button type="button" class="group__tool" data-act="del" title="Удалить последнюю строку" aria-label="Удалить последнюю строку">−</button><span class="group__sep" aria-hidden="true"></span><button type="button" class="group__tool" data-act="remove" title="Удалить группу" aria-label="Удалить группу">×</button></span></div></td></tr>
-        <tr class="group__row"><td class="group__cell group__cell--gift"><span class="group__check"></span></td><td class="group__cell group__cell--price"></td><td class="group__cell group__cell--shop"></td></tr>
-        <tr class="group__row"><td class="group__cell group__cell--gift"><span class="group__check"></span></td><td class="group__cell group__cell--price"></td><td class="group__cell group__cell--shop"></td></tr>
-        <tr class="group__row"><td class="group__cell group__cell--gift"><span class="group__check"></span></td><td class="group__cell group__cell--price"></td><td class="group__cell group__cell--shop"></td></tr>
-        <tr class="group__row"><td class="group__cell group__cell--gift"><span class="group__check"></span></td><td class="group__cell group__cell--price"></td><td class="group__cell group__cell--shop"></td></tr>
-      </tbody>
-    </table>
-  </section>
-
-  <section class="group">
-    <div class="insert"><button type="button" class="insert__btn">+ группа</button></div>
-    <table class="group__table">
-      <colgroup><col class="table-col table-col--gift"><col class="table-col table-col--price"><col class="table-col table-col--shop"></colgroup>
-      <tbody>
-        <tr class="group__title-row"><td class="group__title-cell" colspan="3"><div class="group__head"><span class="group__name" title="Кликните, чтобы изменить название">До 2 000</span><span class="group__tools"><button type="button" class="group__tool" data-act="up" title="Переместить выше" aria-label="Переместить группу выше">↑</button><button type="button" class="group__tool" data-act="down" title="Переместить ниже" aria-label="Переместить группу ниже">↓</button><span class="group__sep" aria-hidden="true"></span><button type="button" class="group__tool" data-act="add" title="Добавить строку" aria-label="Добавить строку">+</button><button type="button" class="group__tool" data-act="del" title="Удалить последнюю строку" aria-label="Удалить последнюю строку">−</button><span class="group__sep" aria-hidden="true"></span><button type="button" class="group__tool" data-act="remove" title="Удалить группу" aria-label="Удалить группу">×</button></span></div></td></tr>
+        <tr class="group__title-row"><td class="group__title-cell" colspan="3"><div class="group__head"><span class="group__drag" draggable="true" title="Перетащите, чтобы изменить порядок" aria-hidden="true"></span><span class="group__name" title="Кликните, чтобы изменить название">До 4 000</span><span class="group__tools"><button type="button" class="group__tool" data-act="up" title="Переместить выше" aria-label="Переместить группу выше">↑</button><button type="button" class="group__tool" data-act="down" title="Переместить ниже" aria-label="Переместить группу ниже">↓</button><span class="group__sep" aria-hidden="true"></span><button type="button" class="group__tool" data-act="add" title="Добавить строку" aria-label="Добавить строку">+</button><button type="button" class="group__tool" data-act="del" title="Удалить последнюю строку" aria-label="Удалить последнюю строку">−</button><span class="group__sep" aria-hidden="true"></span><button type="button" class="group__tool" data-act="remove" title="Удалить группу" aria-label="Удалить группу">×</button></span></div></td></tr>
         <tr class="group__row"><td class="group__cell group__cell--gift"><span class="group__check"></span></td><td class="group__cell group__cell--price"></td><td class="group__cell group__cell--shop"></td></tr>
         <tr class="group__row"><td class="group__cell group__cell--gift"><span class="group__check"></span></td><td class="group__cell group__cell--price"></td><td class="group__cell group__cell--shop"></td></tr>
         <tr class="group__row"><td class="group__cell group__cell--gift"><span class="group__check"></span></td><td class="group__cell group__cell--price"></td><td class="group__cell group__cell--shop"></td></tr>
@@ -294,7 +306,21 @@
     <table class="group__table">
       <colgroup><col class="table-col table-col--gift"><col class="table-col table-col--price"><col class="table-col table-col--shop"></colgroup>
       <tbody>
-        <tr class="group__title-row"><td class="group__title-cell" colspan="3"><div class="group__head"><span class="group__name" title="Кликните, чтобы изменить название">100 / 300 / 500 — доступно большинству</span><span class="group__tools"><button type="button" class="group__tool" data-act="up" title="Переместить выше" aria-label="Переместить группу выше">↑</button><button type="button" class="group__tool" data-act="down" title="Переместить ниже" aria-label="Переместить группу ниже">↓</button><span class="group__sep" aria-hidden="true"></span><button type="button" class="group__tool" data-act="add" title="Добавить строку" aria-label="Добавить строку">+</button><button type="button" class="group__tool" data-act="del" title="Удалить последнюю строку" aria-label="Удалить последнюю строку">−</button><span class="group__sep" aria-hidden="true"></span><button type="button" class="group__tool" data-act="remove" title="Удалить группу" aria-label="Удалить группу">×</button></span></div></td></tr>
+        <tr class="group__title-row"><td class="group__title-cell" colspan="3"><div class="group__head"><span class="group__drag" draggable="true" title="Перетащите, чтобы изменить порядок" aria-hidden="true"></span><span class="group__name" title="Кликните, чтобы изменить название">До 2 000</span><span class="group__tools"><button type="button" class="group__tool" data-act="up" title="Переместить выше" aria-label="Переместить группу выше">↑</button><button type="button" class="group__tool" data-act="down" title="Переместить ниже" aria-label="Переместить группу ниже">↓</button><span class="group__sep" aria-hidden="true"></span><button type="button" class="group__tool" data-act="add" title="Добавить строку" aria-label="Добавить строку">+</button><button type="button" class="group__tool" data-act="del" title="Удалить последнюю строку" aria-label="Удалить последнюю строку">−</button><span class="group__sep" aria-hidden="true"></span><button type="button" class="group__tool" data-act="remove" title="Удалить группу" aria-label="Удалить группу">×</button></span></div></td></tr>
+        <tr class="group__row"><td class="group__cell group__cell--gift"><span class="group__check"></span></td><td class="group__cell group__cell--price"></td><td class="group__cell group__cell--shop"></td></tr>
+        <tr class="group__row"><td class="group__cell group__cell--gift"><span class="group__check"></span></td><td class="group__cell group__cell--price"></td><td class="group__cell group__cell--shop"></td></tr>
+        <tr class="group__row"><td class="group__cell group__cell--gift"><span class="group__check"></span></td><td class="group__cell group__cell--price"></td><td class="group__cell group__cell--shop"></td></tr>
+        <tr class="group__row"><td class="group__cell group__cell--gift"><span class="group__check"></span></td><td class="group__cell group__cell--price"></td><td class="group__cell group__cell--shop"></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="group">
+    <div class="insert"><button type="button" class="insert__btn">+ группа</button></div>
+    <table class="group__table">
+      <colgroup><col class="table-col table-col--gift"><col class="table-col table-col--price"><col class="table-col table-col--shop"></colgroup>
+      <tbody>
+        <tr class="group__title-row"><td class="group__title-cell" colspan="3"><div class="group__head"><span class="group__drag" draggable="true" title="Перетащите, чтобы изменить порядок" aria-hidden="true"></span><span class="group__name" title="Кликните, чтобы изменить название">100 / 300 / 500 — доступно большинству</span><span class="group__tools"><button type="button" class="group__tool" data-act="up" title="Переместить выше" aria-label="Переместить группу выше">↑</button><button type="button" class="group__tool" data-act="down" title="Переместить ниже" aria-label="Переместить группу ниже">↓</button><span class="group__sep" aria-hidden="true"></span><button type="button" class="group__tool" data-act="add" title="Добавить строку" aria-label="Добавить строку">+</button><button type="button" class="group__tool" data-act="del" title="Удалить последнюю строку" aria-label="Удалить последнюю строку">−</button><span class="group__sep" aria-hidden="true"></span><button type="button" class="group__tool" data-act="remove" title="Удалить группу" aria-label="Удалить группу">×</button></span></div></td></tr>
         <tr class="group__row"><td class="group__cell group__cell--gift"><span class="group__check"></span></td><td class="group__cell group__cell--price"></td><td class="group__cell group__cell--shop"></td></tr>
         <tr class="group__row"><td class="group__cell group__cell--gift"><span class="group__check"></span></td><td class="group__cell group__cell--price"></td><td class="group__cell group__cell--shop"></td></tr>
         <tr class="group__row"><td class="group__cell group__cell--gift"><span class="group__check"></span></td><td class="group__cell group__cell--price"></td><td class="group__cell group__cell--shop"></td></tr>
@@ -314,7 +340,7 @@
     <table class="group__table">
       <colgroup><col class="table-col table-col--gift"><col class="table-col table-col--price"><col class="table-col table-col--shop"></colgroup>
       <tbody>
-        <tr class="group__title-row"><td class="group__title-cell" colspan="3"><div class="group__head"><span class="group__name" title="Кликните, чтобы изменить название">До 50</span><span class="group__tools"><button type="button" class="group__tool" data-act="up" title="Переместить выше" aria-label="Переместить группу выше">↑</button><button type="button" class="group__tool" data-act="down" title="Переместить ниже" aria-label="Переместить группу ниже">↓</button><span class="group__sep" aria-hidden="true"></span><button type="button" class="group__tool" data-act="add" title="Добавить строку" aria-label="Добавить строку">+</button><button type="button" class="group__tool" data-act="del" title="Удалить последнюю строку" aria-label="Удалить последнюю строку">−</button><span class="group__sep" aria-hidden="true"></span><button type="button" class="group__tool" data-act="remove" title="Удалить группу" aria-label="Удалить группу">×</button></span></div></td></tr>
+        <tr class="group__title-row"><td class="group__title-cell" colspan="3"><div class="group__head"><span class="group__drag" draggable="true" title="Перетащите, чтобы изменить порядок" aria-hidden="true"></span><span class="group__name" title="Кликните, чтобы изменить название">До 50</span><span class="group__tools"><button type="button" class="group__tool" data-act="up" title="Переместить выше" aria-label="Переместить группу выше">↑</button><button type="button" class="group__tool" data-act="down" title="Переместить ниже" aria-label="Переместить группу ниже">↓</button><span class="group__sep" aria-hidden="true"></span><button type="button" class="group__tool" data-act="add" title="Добавить строку" aria-label="Добавить строку">+</button><button type="button" class="group__tool" data-act="del" title="Удалить последнюю строку" aria-label="Удалить последнюю строку">−</button><span class="group__sep" aria-hidden="true"></span><button type="button" class="group__tool" data-act="remove" title="Удалить группу" aria-label="Удалить группу">×</button></span></div></td></tr>
         <tr class="group__row"><td class="group__cell group__cell--gift"><span class="group__check"></span></td><td class="group__cell group__cell--price"></td><td class="group__cell group__cell--shop"></td></tr>
         <tr class="group__row"><td class="group__cell group__cell--gift"><span class="group__check"></span></td><td class="group__cell group__cell--price"></td><td class="group__cell group__cell--shop"></td></tr>
         <tr class="group__row"><td class="group__cell group__cell--gift"><span class="group__check"></span></td><td class="group__cell group__cell--price"></td><td class="group__cell group__cell--shop"></td></tr>
@@ -340,6 +366,7 @@
     '<td class="group__cell group__cell--shop"></td>';
   var rowHTML = '<tr class="group__row">' + rowCells + '</tr>';
   var endBar = document.querySelector('.insert--end');
+  var draggedGroup = null;
 
   function groups() {
     return Array.prototype.slice.call(wishlist.querySelectorAll('section.group'));
@@ -392,7 +419,7 @@
       '<col class="table-col table-col--price">' +
       '<col class="table-col table-col--shop">' +
       '</colgroup><tbody>' +
-      '<tr class="group__title-row"><td class="group__title-cell" colspan="3"><div class="group__head">' +
+      '<tr class="group__title-row"><td class="group__title-cell" colspan="3"><div class="group__head"><span class="group__drag" draggable="true" title="Перетащите, чтобы изменить порядок" aria-hidden="true"></span>' +
       '<span class="group__name" title="Кликните, чтобы изменить название"></span>' +
       toolsHTML + '</div></td></tr>' +
       rowHTML + rowHTML + rowHTML +
@@ -504,6 +531,52 @@
     var nameEl = event.target.closest('.group__name');
     if (!nameEl || !nameEl.isContentEditable) return;
     finishEditName(nameEl);
+  });
+
+  wishlist.addEventListener('dragstart', function (event) {
+    var handle = event.target.closest('.group__drag');
+    if (!handle) return;
+    var group = handle.closest('section.group');
+    if (!group) return;
+    draggedGroup = group;
+    var groupRect = group.getBoundingClientRect();
+    var handleRect = handle.getBoundingClientRect();
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', group.querySelector('.group__name').textContent);
+    try {
+      event.dataTransfer.setDragImage(
+        group,
+        handleRect.left - groupRect.left + handleRect.width / 2,
+        handleRect.top - groupRect.top + handleRect.height / 2
+      );
+    } catch (e) {}
+    group.classList.add('group--dragging');
+  });
+
+  wishlist.addEventListener('dragover', function (event) {
+    if (!draggedGroup) return;
+    var target = event.target.closest('section.group');
+    if (!target || target === draggedGroup) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+    var rect = target.getBoundingClientRect();
+    var before = event.clientY < rect.top + rect.height / 2;
+    var reference = before ? target : target.nextElementSibling;
+    if (reference === draggedGroup) return;
+    wishlist.insertBefore(draggedGroup, reference);
+    refresh();
+  });
+
+  wishlist.addEventListener('drop', function (event) {
+    if (!draggedGroup) return;
+    event.preventDefault();
+  });
+
+  wishlist.addEventListener('dragend', function () {
+    if (!draggedGroup) return;
+    draggedGroup.classList.remove('group--dragging');
+    draggedGroup = null;
+    refresh();
   });
 
   document.getElementById('reverseBtn').addEventListener('click', function () {
