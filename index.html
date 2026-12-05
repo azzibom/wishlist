@@ -507,6 +507,7 @@
   var draggedGroup = null;
 
   var STORAGE_KEY = 'wishlist:v1';
+  var PENDING_KEY = 'wishlist:pending';
   var TG_META_KEY = 'wishlist:meta';
   var TG_CHUNK_PREFIX = 'wishlist:chunk:';
   var tg = window.Telegram && window.Telegram.WebApp;
@@ -739,8 +740,32 @@
     return chunks.length ? chunks : [''];
   }
 
+  var imul = Math.imul || function (a, b) {
+    var ah = (a >>> 16) & 0xffff;
+    var al = a & 0xffff;
+    var bh = (b >>> 16) & 0xffff;
+    var bl = b & 0xffff;
+    return ((al * bl) + (((ah * bl + al * bh) << 16) >>> 0) | 0);
+  };
+
+  function hashString(str) {
+    var h = 2166136261;
+    for (var i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = imul(h, 16777619);
+    }
+    return (h >>> 0).toString(36);
+  }
+
+  function isFatalCloudError(err) {
+    return String(err || '').toUpperCase().indexOf('QUOTA') >= 0;
+  }
+
   var Store = (function () {
     var inTelegram = !!(tg && tg.initData && tg.CloudStorage);
+    var lastChunks = null;
+    var lastHash = null;
+    var lastCount = 0;
 
     function localGet() {
       try { return localStorage.getItem(STORAGE_KEY); } catch (e) { return null; }
@@ -748,21 +773,14 @@
     function localSet(value) {
       try { localStorage.setItem(STORAGE_KEY, value); } catch (e) {}
     }
-    function cleanupChunks(count) {
-      if (!tg.CloudStorage.getKeys) return;
-      tg.CloudStorage.getKeys(function (err, keys) {
-        if (err || !keys) return;
-        var stale = keys.filter(function (key) {
-          return key.indexOf(TG_CHUNK_PREFIX) === 0 &&
-            Number(key.slice(TG_CHUNK_PREFIX.length)) >= count;
-        });
-        if (!stale.length) return;
-        if (tg.CloudStorage.removeItems) {
-          tg.CloudStorage.removeItems(stale, function () {});
-        } else {
-          stale.forEach(function (key) { tg.CloudStorage.removeItem(key, function () {}); });
-        }
-      });
+    function setPending(flag) {
+      try {
+        if (flag) localStorage.setItem(PENDING_KEY, '1');
+        else localStorage.removeItem(PENDING_KEY);
+      } catch (e) {}
+    }
+    function isPending() {
+      try { return localStorage.getItem(PENDING_KEY) === '1'; } catch (e) { return false; }
     }
     function cloudGet(callback) {
       tg.CloudStorage.getItem(TG_META_KEY, function (err, metaRaw) {
@@ -773,18 +791,29 @@
         if (!count) return callback(null);
         var keys = [];
         for (var i = 0; i < count; i++) keys.push(TG_CHUNK_PREFIX + i);
+
+        function done(parts) {
+          var value = parts.join('') || null;
+          if (!value) return callback(null);
+          if (meta.hash && hashString(value) !== meta.hash) return callback(null);
+          lastChunks = parts.slice();
+          lastHash = meta.hash || hashString(value);
+          lastCount = count;
+          callback(value);
+        }
+
         if (tg.CloudStorage.getItems) {
           tg.CloudStorage.getItems(keys, function (err2, items) {
             if (err2 || !items) return callback(null);
             var parts = [];
             for (var j = 0; j < count; j++) parts.push(items[keys[j]] || '');
-            callback(parts.join('') || null);
+            done(parts);
           });
         } else {
           var parts2 = [];
           var idx = 0;
           (function next() {
-            if (idx >= count) return callback(parts2.join('') || null);
+            if (idx >= count) return done(parts2);
             tg.CloudStorage.getItem(keys[idx], function (e, value) {
               parts2.push(value || '');
               idx++;
@@ -794,48 +823,74 @@
         }
       });
     }
-    function cloudSet(value, callback) {
+    function writeChanged(value, callback) {
       var chunks = chunkString(value, 3500);
-      var meta = JSON.stringify({ chunks: chunks.length, v: 1 });
+      var hash = hashString(value);
+      if (lastChunks && lastHash === hash && lastCount === chunks.length) {
+        callback(null);
+        return;
+      }
       var i = 0;
       (function next() {
+        while (i < chunks.length && lastChunks && lastChunks[i] === chunks[i]) i++;
         if (i >= chunks.length) {
-          tg.CloudStorage.setItem(TG_META_KEY, meta, function (err) {
-            if (!err) cleanupChunks(chunks.length);
-            callback && callback(err || null);
-          });
+          var meta = JSON.stringify({ chunks: chunks.length, v: 2, hash: hash });
+          try {
+            tg.CloudStorage.setItem(TG_META_KEY, meta, function (err) {
+              if (err) return callback(err);
+              lastChunks = chunks;
+              lastHash = hash;
+              lastCount = chunks.length;
+              callback(null);
+            });
+          } catch (e) { callback(e); }
           return;
         }
-        tg.CloudStorage.setItem(TG_CHUNK_PREFIX + i, chunks[i], function (err) {
-          if (err) return callback && callback(err);
-          i++;
-          next();
-        });
+        try {
+          tg.CloudStorage.setItem(TG_CHUNK_PREFIX + i, chunks[i], function (err) {
+            if (err) return callback(err);
+            i++;
+            next();
+          });
+        } catch (e) { callback(e); }
       })();
+    }
+
+    function cloudSet(value, callback) {
+      var attempt = 0;
+      var maxAttempts = 4;
+      function run() {
+        attempt++;
+        writeChanged(value, function (err) {
+          if (!err) return callback && callback(null);
+          if (isFatalCloudError(err) || attempt >= maxAttempts) return callback && callback(err);
+          setTimeout(run, 400 * Math.pow(2, attempt - 1) + Math.floor(Math.random() * 250));
+        });
+      }
+      run();
     }
     return {
       inTelegram: inTelegram,
       load: function (callback) {
         if (inTelegram) {
           cloudGet(function (value) {
-            callback(value || localGet());
+            var localValue = localGet();
+            if (isPending() && localValue) return callback(localValue);
+            callback(value || localValue);
           });
         } else {
           callback(localGet());
         }
       },
       save: function (value, callback) {
+        localSet(value);
+        setPending(true);
         if (inTelegram) {
           cloudSet(value, function (err) {
-            if (err) {
-              localSet(value);
-              callback && callback(err);
-            } else {
-              callback && callback(null);
-            }
+            if (!err) setPending(false);
+            callback && callback(err || null);
           });
         } else {
-          localSet(value);
           callback && callback(null);
         }
       }
@@ -843,9 +898,51 @@
   })();
 
   var saveTimer = null;
+  var retryTimer = null;
+  var saving = false;
+  var queuedValue = null;
+  var dirty = false;
 
   function setStatus(text) {
     if (statusEl) statusEl.textContent = text || '';
+  }
+
+  function saveValue(value) {
+    if (saving) {
+      queuedValue = value;
+      dirty = true;
+      return;
+    }
+    saving = true;
+    setStatus('Сохранение…');
+    Store.save(value, function (err) {
+      saving = false;
+      if (err) {
+        if (window.console && console.warn) console.warn('Wishlist cloud save failed:', err);
+        var fatal = isFatalCloudError(err);
+        setStatus(fatal
+          ? 'Нет места в облаке — сохранено локально'
+          : (Store.inTelegram ? 'Сохранено локально' : 'Ошибка сохранения'));
+        queuedValue = null;
+        dirty = true;
+        if (!fatal && Store.inTelegram && !retryTimer) {
+          retryTimer = setTimeout(function () {
+            retryTimer = null;
+            saveValue(JSON.stringify(readState()));
+          }, 10000);
+        }
+        return;
+      }
+      setStatus(Store.inTelegram ? 'Сохранено в Telegram' : 'Сохранено');
+      if (queuedValue !== null) {
+        var next = queuedValue;
+        queuedValue = null;
+        dirty = true;
+        saveValue(next);
+      } else {
+        dirty = false;
+      }
+    });
   }
 
   function saveNow() {
@@ -853,18 +950,30 @@
       clearTimeout(saveTimer);
       saveTimer = null;
     }
-    var value = JSON.stringify(readState());
-    setStatus('Сохранение…');
-    Store.save(value, function (err) {
-      if (err) setStatus('Ошибка сохранения');
-      else setStatus(Store.inTelegram ? 'Сохранено в Telegram' : 'Сохранено');
-    });
+    if (retryTimer) {
+      clearTimeout(retryTimer);
+      retryTimer = null;
+    }
+    saveValue(JSON.stringify(readState()));
   }
 
   function scheduleSave() {
+    dirty = true;
     if (saveTimer) clearTimeout(saveTimer);
-    saveTimer = setTimeout(saveNow, 350);
+    saveTimer = setTimeout(saveNow, Store.inTelegram ? 600 : 350);
   }
+
+  window.addEventListener('pagehide', function () {
+    if (!dirty) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(readState()));
+      localStorage.setItem(PENDING_KEY, '1');
+    } catch (e) {}
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') saveNow();
+  });
 
   function move(group, dir) {
     var list = groups();
@@ -1074,7 +1183,11 @@
   });
 
   wishlist.addEventListener('input', function (event) {
-    if (event.target.closest('.group__input')) scheduleSave();
+    if (event.target.closest('.group__input')) {
+      scheduleSave();
+    } else if (event.target.closest('.group__name')) {
+      dirty = true;
+    }
   });
 
   wishlist.addEventListener('change', function (event) {
@@ -1233,6 +1346,7 @@
         } catch (e) {}
       }
       setStatus(Store.inTelegram ? 'Telegram' : 'Локально');
+      if (Store.inTelegram) saveNow();
     });
     if (tg) {
       try {
