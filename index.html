@@ -871,15 +871,18 @@
     }
     return {
       inTelegram: inTelegram,
+      isPending: isPending,
       load: function (callback) {
         if (inTelegram) {
           cloudGet(function (value) {
             var localValue = localGet();
-            if (isPending() && localValue) return callback(localValue);
-            callback(value || localValue);
+            if (isPending() && localValue) return callback(localValue, 'local');
+            if (value) return callback(value, 'cloud');
+            if (localValue) return callback(localValue, 'local');
+            callback(null, 'empty');
           });
         } else {
-          callback(localGet());
+          callback(localGet(), 'local');
         }
       },
       save: function (value, callback) {
@@ -972,7 +975,7 @@
   });
 
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'hidden') saveNow();
+    if (document.visibilityState === 'hidden' && dirty) saveNow();
   });
 
   function move(group, dir) {
@@ -1338,15 +1341,25 @@
       });
     });
     refresh();
-    Store.load(function (raw) {
+    Store.load(function (raw, source) {
       if (raw) {
         try {
           var data = JSON.parse(raw);
           if (data && Array.isArray(data.groups)) applyState(data, 'replace');
         } catch (e) {}
       }
-      setStatus(Store.inTelegram ? 'Telegram' : 'Локально');
-      if (Store.inTelegram) saveNow();
+      if (!Store.inTelegram) {
+        setStatus('Локально');
+        return;
+      }
+      if (source === 'cloud') {
+        setStatus('Сохранено в Telegram');
+      } else if (source === 'local') {
+        setStatus('Сохранено локально');
+        if (raw) saveNow();
+      } else {
+        setStatus('Telegram');
+      }
     });
     if (tg) {
       try {
