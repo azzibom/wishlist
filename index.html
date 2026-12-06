@@ -4,15 +4,74 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Мой вишлист</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+(function () {
+  try {
+    var tg = window.Telegram && window.Telegram.WebApp;
+    var mode = localStorage.getItem('wishlist:theme');
+    if (mode !== 'light' && mode !== 'dark') {
+      if (tg && tg.initData && (tg.colorScheme === 'dark' || tg.colorScheme === 'light')) mode = tg.colorScheme;
+      else mode = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    document.documentElement.setAttribute('data-theme', mode);
+  } catch (e) {}
+})();
+</script>
 <style>
+
+  :root{
+    color-scheme:light;
+    --page-bg:#e9e9e9;
+    --card-bg:#fff;
+    --card-bg-alt:#fafafa;
+    --text:#000;
+    --muted:#777;
+    --hint:#666;
+    --line:#000;
+    --line-soft:#aaa;
+    --line-hover:#999;
+    --hover-bg:#f0f0f0;
+    --invert-bg:#000;
+    --invert-text:#fff;
+    --invert-hover:#333;
+    --shadow:0 3px 16px rgba(0,0,0,.15);
+    --backdrop:rgba(0,0,0,.35);
+    --focus:#000;
+    --placeholder:#aaa;
+    --drag-dot:rgba(0,0,0,.3);
+    --drag-dot-strong:rgba(0,0,0,.6);
+  }
+  html[data-theme="dark"]{
+    color-scheme:dark;
+    --page-bg:#0f1115;
+    --card-bg:#1a1d22;
+    --card-bg-alt:#14171b;
+    --text:#e8eaed;
+    --muted:#a6abb3;
+    --hint:#9aa0a8;
+    --line:#6f7681;
+    --line-soft:#4f5661;
+    --line-hover:#8a919b;
+    --hover-bg:#242830;
+    --invert-bg:#e8eaed;
+    --invert-text:#111318;
+    --invert-hover:#cfd3d8;
+    --shadow:0 3px 18px rgba(0,0,0,.55);
+    --backdrop:rgba(0,0,0,.68);
+    --focus:#e8eaed;
+    --placeholder:#7f858e;
+    --drag-dot:rgba(232,234,237,.32);
+    --drag-dot-strong:rgba(232,234,237,.65);
+  }
 
   *{box-sizing:border-box}
   html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body{
     margin:0;
     padding-top:8mm;
-    background:#e9e9e9;
-    color:#000;
+    background:var(--page-bg);
+    color:var(--text);
     font-family:Calibri,"Segoe UI",Arial,sans-serif;
     font-size:11pt;
     line-height:1.3;
@@ -24,8 +83,8 @@
     min-height:297mm;
     margin:0 auto;
     padding:12mm;
-    background:#fff;
-    box-shadow:0 3px 16px rgba(0,0,0,.15);
+    background:var(--card-bg);
+    box-shadow:var(--shadow);
   }
   .wishlist__title{
     margin:0 0 5mm;
@@ -39,15 +98,15 @@
     border-collapse:separate;
     border-spacing:0;
     table-layout:fixed;
-    border-top:.75pt solid #000;
-    border-left:.75pt solid #000;
+    border-top:.75pt solid var(--line);
+    border-left:.75pt solid var(--line);
   }
   .wishlist__th,
   .group__cell,
   .group__title-cell{
     border:0;
-    border-right:.75pt solid #000;
-    border-bottom:.75pt solid #000;
+    border-right:.75pt solid var(--line);
+    border-bottom:.75pt solid var(--line);
     padding:1.8mm 2.5mm;
     vertical-align:middle;
   }
@@ -69,28 +128,29 @@
     width:210mm;
     margin:0 auto;
     padding:3mm 4mm;
-    background:#fff;
-    border:.75pt solid #000;
-    box-shadow:0 3px 16px rgba(0,0,0,.15);
+    background:var(--card-bg);
+    border:.75pt solid var(--line);
+    box-shadow:var(--shadow);
     display:flex;
     align-items:center;
     gap:5mm;
     font-size:9.5pt;
   }
   .appbar__tip{flex:1}
-  .appbar__status{flex:0 0 auto;color:#777;font-size:8.5pt;white-space:nowrap}
+  .appbar__status{flex:0 0 auto;color:var(--muted);font-size:8.5pt;white-space:nowrap}
+  .appbar__theme{padding:2mm 3mm;white-space:nowrap}
 
   /* btn */
   .btn{
     padding:2mm 4mm;
-    border:.75pt solid #000;
+    border:.75pt solid var(--line);
     font:700 10pt Calibri,"Segoe UI",Arial,sans-serif;
     cursor:pointer;
   }
-  .btn--primary{background:#000;color:#fff}
-  .btn--primary:hover{background:#333}
-  .btn--ghost{background:#fff;color:#000}
-  .btn--ghost:hover{background:#000;color:#fff}
+  .btn--primary{background:var(--invert-bg);color:var(--invert-text)}
+  .btn--primary:hover{background:var(--invert-hover)}
+  .btn--ghost{background:var(--card-bg);color:var(--text)}
+  .btn--ghost:hover{background:var(--invert-bg);color:var(--invert-text)}
 
   /* group */
   .group{
@@ -129,12 +189,12 @@
     width:4mm;
     height:6mm;
     transform:translate(-50%,-50%);
-    background-image:radial-gradient(circle, rgba(0,0,0,.3) .4mm, transparent .5mm);
+    background-image:radial-gradient(circle, var(--drag-dot) .4mm, transparent .5mm);
     background-size:2mm 2mm;
   }
   .group__drag:hover::before,
   .group--dragging .group__drag::before{
-    background-image:radial-gradient(circle, rgba(0,0,0,.6) .4mm, transparent .5mm);
+    background-image:radial-gradient(circle, var(--drag-dot-strong) .4mm, transparent .5mm);
   }
   .group__name{white-space:pre-wrap}
   .group__tools{
@@ -149,19 +209,19 @@
     width:6mm;
     height:6mm;
     padding:0;
-    border:.75pt solid #000;
-    background:#fff;
-    color:#000;
+    border:.75pt solid var(--line);
+    background:var(--card-bg);
+    color:var(--text);
     font:700 11pt/1 Calibri,"Segoe UI",Arial,sans-serif;
     cursor:pointer;
   }
-  .group__tool:hover{background:#000;color:#fff}
-  .group__tool:disabled{opacity:.25;cursor:default;background:#fff;color:#000}
+  .group__tool:hover{background:var(--invert-bg);color:var(--invert-text)}
+  .group__tool:disabled{opacity:.25;cursor:default;background:var(--card-bg);color:var(--text)}
   .group__sep{
     width:0;
     height:4mm;
     align-self:center;
-    border-left:.75pt solid #000;
+    border-left:.75pt solid var(--line);
   }
   .group__cell{height:8.5mm}
   .group__field{display:flex;align-items:center}
@@ -180,14 +240,14 @@
     opacity:0;
     pointer-events:none;
   }
-  .group__checkbox:checked + .group__check{background:#000}
-  .group__checkbox:focus-visible + .group__check{outline:2px solid #000;outline-offset:1px}
+  .group__checkbox:checked + .group__check{background:var(--text)}
+  .group__checkbox:focus-visible + .group__check{outline:2px solid var(--focus);outline-offset:1px}
   .group__check{
     display:inline-block;
     width:3.4mm;
     height:3.4mm;
-    border:.9pt solid #000;
-    background:#fff;
+    border:.9pt solid var(--line);
+    background:var(--card-bg);
   }
   .group__input{
     width:100%;
@@ -200,7 +260,7 @@
     outline:none;
   }
   .group__cell--gift .group__input{flex:1}
-  .group__input::placeholder{color:#aaa}
+  .group__input::placeholder{color:var(--placeholder)}
 
   /* insert */
   .insert{
@@ -212,25 +272,25 @@
   }
   .insert__btn{
     padding:.8mm 3mm;
-    border:.75pt dashed #aaa;
+    border:.75pt dashed var(--line-soft);
     border-radius:6mm;
-    background:#fff;
-    color:#777;
+    background:var(--card-bg);
+    color:var(--muted);
     font:400 8.5pt Calibri,"Segoe UI",Arial,sans-serif;
     line-height:1.4;
     cursor:pointer;
   }
-  .insert__btn:hover{border-style:solid;border-color:#000;color:#000}
+  .insert__btn:hover{border-style:solid;border-color:var(--line);color:var(--text)}
 
   @media screen{
     .appbar{margin-bottom:4mm}
     .wishlist{margin:0 auto 10mm}
     .group--dragging{opacity:.45}
     .group--dragging .group__drag{cursor:grabbing}
-    .group__input:focus{background:#f0f0f0}
+    .group__input:focus{background:var(--hover-bg)}
     .group__name{cursor:text}
-    .group__name:hover{box-shadow:inset 0 -1px 0 #999}
-    .group__name--editing{outline:1px dashed #000;outline-offset:2px;background:#fff}
+    .group__name:hover{box-shadow:inset 0 -1px 0 var(--line-hover)}
+    .group__name--editing{outline:1px dashed var(--line);outline-offset:2px;background:var(--card-bg)}
   }
 
   /* dialog */
@@ -238,12 +298,12 @@
     width:min(520px, calc(100vw - 24px));
     max-height:calc(100vh - 24px);
     padding:0;
-    border:.75pt solid #000;
-    background:#fff;
-    color:#000;
+    border:.75pt solid var(--line);
+    background:var(--card-bg);
+    color:var(--text);
     font:11pt Calibri,"Segoe UI",Arial,sans-serif;
   }
-  .dialog::backdrop{background:rgba(0,0,0,.35)}
+  .dialog::backdrop{background:var(--backdrop)}
   .dialog__form{max-height:calc(100vh - 24px);overflow:auto;padding:6mm}
   .dialog__title{margin-bottom:4mm;font-size:16pt;text-align:center}
   .dialog__subtitle{margin-bottom:2mm;font-size:11pt}
@@ -251,15 +311,15 @@
   .dialog__groups{
     max-height:45vh;
     overflow:auto;
-    border:.75pt solid #000;
+    border:.75pt solid var(--line);
     padding:2mm 3mm;
     margin-bottom:3mm;
   }
   .dialog__group{display:flex;align-items:center;gap:2.5mm;padding:1mm 0;cursor:pointer}
-  .dialog__checkbox{width:4mm;height:4mm;margin:0;accent-color:#000}
+  .dialog__checkbox{width:4mm;height:4mm;margin:0;accent-color:var(--text)}
   .dialog__actions{display:flex;gap:2mm;justify-content:flex-end;flex-wrap:wrap}
-  .dialog__file{font:inherit;max-width:100%}
-  .dialog__hint{margin-bottom:2mm;color:#666;font-size:9pt}
+  .dialog__file{font:inherit;max-width:100%;color:var(--text)}
+  .dialog__hint{margin-bottom:2mm;color:var(--hint);font-size:9pt}
   .dialog__preview{margin-bottom:3mm}
   .dialog__preview[hidden]{display:none}
   .dialog__text{
@@ -268,9 +328,9 @@
     min-height:36mm;
     margin-bottom:2mm;
     padding:2mm 3mm;
-    border:.75pt solid #000;
-    background:#fff;
-    color:#000;
+    border:.75pt solid var(--line);
+    background:var(--card-bg);
+    color:var(--text);
     font:10pt/1.45 "Consolas","Courier New",monospace;
     resize:vertical;
   }
@@ -279,9 +339,9 @@
     overflow:auto;
     margin:0 0 2mm;
     padding:2mm 3mm;
-    border:.75pt solid #000;
-    background:#fafafa;
-    color:#000;
+    border:.75pt solid var(--line);
+    background:var(--card-bg-alt);
+    color:var(--text);
     font:8.5pt/1.4 "Consolas","Courier New",monospace;
     white-space:pre-wrap;
     word-break:break-word;
@@ -308,7 +368,30 @@
 
   @page{size:A4;margin:12mm}
   @media print{
-    body{background:#fff;padding:0}
+    html,
+    html[data-theme]{
+      color-scheme:light;
+      --page-bg:#fff;
+      --card-bg:#fff;
+      --card-bg-alt:#fff;
+      --text:#000;
+      --muted:#000;
+      --hint:#000;
+      --line:#000;
+      --line-soft:#000;
+      --line-hover:#000;
+      --hover-bg:#fff;
+      --invert-bg:#000;
+      --invert-text:#fff;
+      --invert-hover:#333;
+      --shadow:none;
+      --backdrop:transparent;
+      --focus:#000;
+      --placeholder:transparent;
+      --drag-dot:transparent;
+      --drag-dot-strong:transparent;
+    }
+    body{background:#fff;color:#000;padding:0}
     .appbar,.group__tools,.group__drag,.insert{display:none}
     .group__input::placeholder{color:transparent}
     .dialog{display:none}
@@ -320,6 +403,7 @@
 <div class="appbar">
   <span class="appbar__tip"><b>Настройка:</b> ↑↓ / перетаскивание · +/− строки · × удалить</span>
   <span class="appbar__status" id="saveStatus"></span>
+  <button type="button" class="btn btn--ghost appbar__theme" id="themeBtn" title="Тема: авто" aria-label="Тема: авто">◐ Авто</button>
   <button type="button" class="btn btn--ghost" id="reverseBtn" title="Перевернуть порядок групп">↕ Развернуть</button>
   <button type="button" class="btn btn--ghost" id="dataBtn" title="Импорт и экспорт">Данные</button>
   <button type="button" class="btn btn--primary" id="printBtn">Печать / PDF</button>
@@ -510,7 +594,6 @@
     </div>
   </form>
 </dialog>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>
 
 (function () {
@@ -539,6 +622,7 @@
   var logBuffer = [];
   var logView = document.getElementById('logView');
   var logStatus = document.getElementById('logStatus');
+  var themeBtn = document.getElementById('themeBtn');
 
   function detailText(details) {
     if (details === undefined || details === null) return '';
@@ -609,6 +693,72 @@
 
   loadLogs();
   renderLogs();
+
+  var THEME_KEY = 'wishlist:theme';
+  var THEME_LABELS = { auto: 'Авто', light: 'Светлая', dark: 'Тёмная' };
+  var THEME_ICONS = { auto: '◐', light: '☀', dark: '☾' };
+  var darkMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  var themeMode = readThemeMode();
+
+  function readThemeMode() {
+    try {
+      var saved = localStorage.getItem(THEME_KEY);
+      if (saved === 'auto' || saved === 'light' || saved === 'dark') return saved;
+    } catch (e) {}
+    return 'auto';
+  }
+
+  function systemTheme() {
+    if (tg && tg.initData && (tg.colorScheme === 'dark' || tg.colorScheme === 'light')) return tg.colorScheme;
+    return darkMedia && darkMedia.matches ? 'dark' : 'light';
+  }
+
+  function resolveTheme() {
+    return themeMode === 'auto' ? systemTheme() : themeMode;
+  }
+
+  function applyTheme() {
+    var theme = resolveTheme();
+    document.documentElement.setAttribute('data-theme', theme);
+    document.documentElement.setAttribute('data-theme-mode', themeMode);
+    if (themeBtn) {
+      themeBtn.textContent = THEME_ICONS[themeMode] + ' ' + THEME_LABELS[themeMode];
+      themeBtn.title = themeMode === 'auto'
+        ? 'Тема: авто (' + (theme === 'dark' ? 'тёмная' : 'светлая') + ')'
+        : 'Тема: ' + THEME_LABELS[themeMode].toLowerCase();
+      themeBtn.setAttribute('aria-label', themeBtn.title + '. Нажмите, чтобы переключить');
+    }
+    if (tg) {
+      try {
+        if (tg.setHeaderColor) tg.setHeaderColor(theme === 'dark' ? '#1a1d22' : '#ffffff');
+        if (tg.setBackgroundColor) tg.setBackgroundColor(theme === 'dark' ? '#0f1115' : '#e9e9e9');
+      } catch (e) {}
+    }
+  }
+
+  function cycleTheme() {
+    themeMode = themeMode === 'auto' ? 'light' : (themeMode === 'light' ? 'dark' : 'auto');
+    try {
+      localStorage.setItem(THEME_KEY, themeMode);
+    } catch (e) {
+      logEvent('warn', 'theme.save.fail', { error: String(e) });
+    }
+    applyTheme();
+    logEvent('info', 'theme.changed', { mode: themeMode, theme: resolveTheme() });
+  }
+
+  function systemThemeChanged() {
+    if (themeMode === 'auto') applyTheme();
+  }
+
+  if (darkMedia) {
+    if (darkMedia.addEventListener) darkMedia.addEventListener('change', systemThemeChanged);
+    else if (darkMedia.addListener) darkMedia.addListener(systemThemeChanged);
+  }
+  if (tg && tg.onEvent) {
+    try { tg.onEvent('themeChanged', systemThemeChanged); } catch (e) {}
+  }
+  applyTheme();
 
   function uid(prefix) {
     return (prefix || 'id') + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
@@ -1493,6 +1643,7 @@
   });
 
   document.getElementById('dataBtn').addEventListener('click', openDataDialog);
+  themeBtn.addEventListener('click', cycleTheme);
   document.getElementById('exportAllBtn').addEventListener('click', function () { exportGroupsClick(false); });
   document.getElementById('exportSelectedBtn').addEventListener('click', function () { exportGroupsClick(true); });
   document.getElementById('chatTextBtn').addEventListener('click', chatTextClick);
@@ -1545,7 +1696,9 @@
         user: user ? user.id : null,
         username: user && user.username ? user.username : null,
         source: source,
-        pending: Store.inTelegram ? Store.isPending() : false
+        pending: Store.inTelegram ? Store.isPending() : false,
+        theme: resolveTheme(),
+        themeMode: themeMode
       });
       if (!Store.inTelegram) {
         setStatus('Локально');
@@ -1564,8 +1717,7 @@
       try {
         tg.ready();
         tg.expand();
-        if (tg.setHeaderColor) tg.setHeaderColor('#ffffff');
-        if (tg.setBackgroundColor) tg.setBackgroundColor('#e9e9e9');
+        applyTheme();
       } catch (e) {}
     }
   }
