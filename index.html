@@ -530,8 +530,8 @@
 
   var STORAGE_KEY = 'wishlist:v1';
   var PENDING_KEY = 'wishlist:pending';
-  var TG_META_KEY = 'wishlist:meta';
-  var TG_CHUNK_PREFIX = 'wishlist:chunk:';
+  var TG_META_KEY = 'wishlist_meta';
+  var TG_CHUNK_PREFIX = 'wishlist_chunk_';
   var tg = window.Telegram && window.Telegram.WebApp;
 
   var LOG_KEY = 'wishlist:logs';
@@ -855,8 +855,20 @@
     return (h >>> 0).toString(36);
   }
 
+  function cloudErrorCode(err) {
+    return String(err || '').toUpperCase();
+  }
+
+  function isQuotaError(err) {
+    return cloudErrorCode(err).indexOf('QUOTA') >= 0;
+  }
+
+  function isKeyError(err) {
+    return cloudErrorCode(err).indexOf('KEY_INVALID') >= 0;
+  }
+
   function isFatalCloudError(err) {
-    return String(err || '').toUpperCase().indexOf('QUOTA') >= 0;
+    return isQuotaError(err) || isKeyError(err);
   }
 
   var Store = (function () {
@@ -1080,9 +1092,11 @@
       if (err) {
         if (window.console && console.warn) console.warn('Wishlist cloud save failed:', err);
         var fatal = isFatalCloudError(err);
-        setStatus(fatal
+        setStatus(isQuotaError(err)
           ? 'Нет места в облаке — сохранено локально'
-          : (Store.inTelegram ? 'Сохранено локально' : 'Ошибка сохранения'));
+          : (isKeyError(err)
+            ? 'Ошибка облака — сохранено локально'
+            : (Store.inTelegram ? 'Сохранено локально' : 'Ошибка сохранения')));
         queuedValue = null;
         dirty = true;
         if (!fatal && Store.inTelegram && !retryTimer) {
