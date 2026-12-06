@@ -274,6 +274,18 @@
     font:10pt/1.45 "Consolas","Courier New",monospace;
     resize:vertical;
   }
+  .dialog__logs{
+    max-height:30vh;
+    overflow:auto;
+    margin:0 0 2mm;
+    padding:2mm 3mm;
+    border:.75pt solid #000;
+    background:#fafafa;
+    color:#000;
+    font:8.5pt/1.4 "Consolas","Courier New",monospace;
+    white-space:pre-wrap;
+    word-break:break-word;
+  }
 
   @media screen and (max-width:820px){
     body{padding:4mm 3mm 0}
@@ -483,6 +495,16 @@
       <input type="file" class="dialog__file" id="importFile" accept=".json,application/json">
       <p class="dialog__hint">После выбора файла спросим: заменить текущий вишлист или добавить группы.</p>
     </section>
+    <section class="dialog__section">
+      <h3 class="dialog__subtitle">Логи</h3>
+      <p class="dialog__hint">Последние события сохранения. Скопируйте их, если что-то не работает.</p>
+      <pre class="dialog__logs" id="logView"></pre>
+      <p class="dialog__hint" id="logStatus"></p>
+      <div class="dialog__actions">
+        <button type="button" class="btn btn--ghost" id="copyLogsBtn">Скопировать логи</button>
+        <button type="button" class="btn btn--ghost" id="clearLogsBtn">Очистить</button>
+      </div>
+    </section>
     <div class="dialog__actions">
       <button type="submit" class="btn btn--ghost">Закрыть</button>
     </div>
@@ -511,6 +533,82 @@
   var TG_META_KEY = 'wishlist:meta';
   var TG_CHUNK_PREFIX = 'wishlist:chunk:';
   var tg = window.Telegram && window.Telegram.WebApp;
+
+  var LOG_KEY = 'wishlist:logs';
+  var LOG_LIMIT = 200;
+  var logBuffer = [];
+  var logView = document.getElementById('logView');
+  var logStatus = document.getElementById('logStatus');
+
+  function detailText(details) {
+    if (details === undefined || details === null) return '';
+    if (typeof details === 'string') return details;
+    try { return JSON.stringify(details); } catch (e) { return String(details); }
+  }
+
+  function logText() {
+    if (!logBuffer.length) return 'Пока нет записей.';
+    return logBuffer.map(function (entry) {
+      var line = String(entry.t || '').replace('T', ' ').slice(0, 19) +
+        ' ' + String(entry.level || 'info').toUpperCase() +
+        ' ' + entry.msg;
+      var extra = detailText(entry.details);
+      if (extra) line += ' ' + extra;
+      return line;
+    }).join('\n');
+  }
+
+  function renderLogs() {
+    if (!logView) return;
+    logView.textContent = logText();
+    logView.scrollTop = logView.scrollHeight;
+  }
+
+  function persistLogs() {
+    try { localStorage.setItem(LOG_KEY, JSON.stringify(logBuffer)); } catch (e) {}
+  }
+
+  function loadLogs() {
+    try {
+      var raw = localStorage.getItem(LOG_KEY);
+      if (!raw) return;
+      var data = JSON.parse(raw);
+      if (Array.isArray(data)) logBuffer = data.slice(-LOG_LIMIT);
+    } catch (e) {}
+  }
+
+  function logEvent(level, message, details) {
+    var entry = { t: new Date().toISOString(), level: level, msg: message };
+    if (details !== undefined && details !== null) entry.details = details;
+    logBuffer.push(entry);
+    if (logBuffer.length > LOG_LIMIT) logBuffer = logBuffer.slice(-LOG_LIMIT);
+    persistLogs();
+    renderLogs();
+  }
+
+  function copyLogs() {
+    var text = logText();
+    function done(ok) {
+      if (logStatus) logStatus.textContent = ok
+        ? 'Логи скопированы.'
+        : 'Не удалось скопировать автоматически — выделите текст вручную.';
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+    } else {
+      done(false);
+    }
+  }
+
+  function clearLogs() {
+    logBuffer = [];
+    persistLogs();
+    renderLogs();
+    if (logStatus) logStatus.textContent = 'Логи очищены.';
+  }
+
+  loadLogs();
+  renderLogs();
 
   function uid(prefix) {
     return (prefix || 'id') + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
@@ -768,43 +866,81 @@
     var lastCount = 0;
 
     function localGet() {
-      try { return localStorage.getItem(STORAGE_KEY); } catch (e) { return null; }
+      try {
+        return localStorage.getItem(STORAGE_KEY);
+      } catch (e) {
+        logEvent('warn', 'local.read.fail', { error: String(e) });
+        return null;
+      }
     }
     function localSet(value) {
-      try { localStorage.setItem(STORAGE_KEY, value); } catch (e) {}
+      try {
+        localStorage.setItem(STORAGE_KEY, value);
+      } catch (e) {
+        logEvent('error', 'local.write.fail', { error: String(e) });
+      }
     }
     function setPending(flag) {
       try {
         if (flag) localStorage.setItem(PENDING_KEY, '1');
         else localStorage.removeItem(PENDING_KEY);
-      } catch (e) {}
+      } catch (e) {
+        logEvent('warn', 'local.pending.fail', { error: String(e) });
+      }
     }
     function isPending() {
-      try { return localStorage.getItem(PENDING_KEY) === '1'; } catch (e) { return false; }
+      try {
+        return localStorage.getItem(PENDING_KEY) === '1';
+      } catch (e) {
+        return false;
+      }
     }
     function cloudGet(callback) {
       tg.CloudStorage.getItem(TG_META_KEY, function (err, metaRaw) {
-        if (err || !metaRaw) return callback(null);
+        if (err) {
+          logEvent('warn', 'cloud.meta.fail', { error: String(err) });
+          return callback(null);
+        }
+        if (!metaRaw) {
+          logEvent('info', 'cloud.empty');
+          return callback(null);
+        }
         var meta;
-        try { meta = JSON.parse(metaRaw); } catch (e) { return callback(null); }
+        try {
+          meta = JSON.parse(metaRaw);
+        } catch (e) {
+          logEvent('warn', 'cloud.meta.parse', { error: String(e) });
+          return callback(null);
+        }
         var count = meta && meta.chunks ? Number(meta.chunks) : 0;
-        if (!count) return callback(null);
+        if (!count) {
+          logEvent('warn', 'cloud.meta.empty');
+          return callback(null);
+        }
+        logEvent('info', 'cloud.meta', { chunks: count, hash: !!meta.hash });
         var keys = [];
         for (var i = 0; i < count; i++) keys.push(TG_CHUNK_PREFIX + i);
 
         function done(parts) {
           var value = parts.join('') || null;
           if (!value) return callback(null);
-          if (meta.hash && hashString(value) !== meta.hash) return callback(null);
+          if (meta.hash && hashString(value) !== meta.hash) {
+            logEvent('warn', 'cloud.hash.mismatch', { chunks: count });
+            return callback(null);
+          }
           lastChunks = parts.slice();
           lastHash = meta.hash || hashString(value);
           lastCount = count;
+          logEvent('info', 'cloud.load', { chunks: count, bytes: value.length });
           callback(value);
         }
 
         if (tg.CloudStorage.getItems) {
           tg.CloudStorage.getItems(keys, function (err2, items) {
-            if (err2 || !items) return callback(null);
+            if (err2 || !items) {
+              logEvent('warn', 'cloud.chunks.fail', { error: String(err2 || 'empty') });
+              return callback(null);
+            }
             var parts = [];
             for (var j = 0; j < count; j++) parts.push(items[keys[j]] || '');
             done(parts);
@@ -815,6 +951,7 @@
           (function next() {
             if (idx >= count) return done(parts2);
             tg.CloudStorage.getItem(keys[idx], function (e, value) {
+              if (e) logEvent('warn', 'cloud.chunk.get.fail', { key: keys[idx], error: String(e) });
               parts2.push(value || '');
               idx++;
               next();
@@ -827,6 +964,7 @@
       var chunks = chunkString(value, 3500);
       var hash = hashString(value);
       if (lastChunks && lastHash === hash && lastCount === chunks.length) {
+        logEvent('info', 'cloud.save.skip', { chunks: chunks.length });
         callback(null);
         return;
       }
@@ -837,22 +975,34 @@
           var meta = JSON.stringify({ chunks: chunks.length, v: 2, hash: hash });
           try {
             tg.CloudStorage.setItem(TG_META_KEY, meta, function (err) {
-              if (err) return callback(err);
+              if (err) {
+                logEvent('error', 'cloud.meta.write.fail', { error: String(err) });
+                return callback(err);
+              }
               lastChunks = chunks;
               lastHash = hash;
               lastCount = chunks.length;
               callback(null);
             });
-          } catch (e) { callback(e); }
+          } catch (e) {
+            logEvent('error', 'cloud.meta.write.throw', { error: String(e) });
+            callback(e);
+          }
           return;
         }
         try {
           tg.CloudStorage.setItem(TG_CHUNK_PREFIX + i, chunks[i], function (err) {
-            if (err) return callback(err);
+            if (err) {
+              logEvent('error', 'cloud.chunk.write.fail', { key: TG_CHUNK_PREFIX + i, error: String(err) });
+              return callback(err);
+            }
             i++;
             next();
           });
-        } catch (e) { callback(e); }
+        } catch (e) {
+          logEvent('error', 'cloud.chunk.write.throw', { key: TG_CHUNK_PREFIX + i, error: String(e) });
+          callback(e);
+        }
       })();
     }
 
@@ -862,8 +1012,15 @@
       function run() {
         attempt++;
         writeChanged(value, function (err) {
-          if (!err) return callback && callback(null);
-          if (isFatalCloudError(err) || attempt >= maxAttempts) return callback && callback(err);
+          if (!err) {
+            logEvent('info', 'cloud.save.ok', { attempt: attempt, bytes: value.length });
+            return callback && callback(null);
+          }
+          if (isFatalCloudError(err) || attempt >= maxAttempts) {
+            logEvent('error', 'cloud.save.fail', { attempt: attempt, error: String(err) });
+            return callback && callback(err);
+          }
+          logEvent('warn', 'cloud.save.retry', { attempt: attempt, error: String(err) });
           setTimeout(run, 400 * Math.pow(2, attempt - 1) + Math.floor(Math.random() * 250));
         });
       }
@@ -1332,6 +1489,19 @@
     chatStatus.textContent = 'Файл .txt скачан.';
   });
   importFile.addEventListener('change', importFileChange);
+  document.getElementById('copyLogsBtn').addEventListener('click', copyLogs);
+  document.getElementById('clearLogsBtn').addEventListener('click', clearLogs);
+
+  window.addEventListener('error', function (event) {
+    logEvent('error', 'app.error', {
+      message: event.message || 'unknown',
+      source: event.filename ? String(event.filename).split('/').pop() : '',
+      line: event.lineno || 0
+    });
+  });
+  window.addEventListener('unhandledrejection', function (event) {
+    logEvent('error', 'app.rejection', { reason: String(event.reason) });
+  });
 
   function init() {
     groups().forEach(function (group) {
@@ -1346,8 +1516,23 @@
         try {
           var data = JSON.parse(raw);
           if (data && Array.isArray(data.groups)) applyState(data, 'replace');
-        } catch (e) {}
+          else logEvent('warn', 'state.parse.empty');
+        } catch (e) {
+          logEvent('error', 'state.parse.fail', { error: String(e) });
+        }
       }
+      var user = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+      logEvent('info', 'app.start', {
+        telegram: !!tg,
+        inTelegram: Store.inTelegram,
+        initData: !!(tg && tg.initData),
+        platform: (tg && tg.platform) || '',
+        version: (tg && tg.version) || '',
+        user: user ? user.id : null,
+        username: user && user.username ? user.username : null,
+        source: source,
+        pending: Store.inTelegram ? Store.isPending() : false
+      });
       if (!Store.inTelegram) {
         setStatus('Локально');
         return;
