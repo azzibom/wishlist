@@ -140,6 +140,37 @@
   .appbar__status{flex:0 0 auto;color:var(--muted);font-size:8.5pt;white-space:nowrap}
   .appbar__theme{padding:2mm 3mm;white-space:nowrap}
 
+  /* share */
+  .sharebar{
+    width:210mm;
+    margin:0 auto 4mm;
+    padding:3mm 4mm;
+    border:.75pt solid var(--line);
+    background:var(--card-bg);
+    box-shadow:var(--shadow);
+    display:flex;
+    align-items:center;
+    gap:4mm;
+    flex-wrap:wrap;
+    font-size:9.5pt;
+  }
+  .sharebar[hidden]{display:none}
+  .sharebar__text{flex:1;min-width:55mm}
+  .sharebar__actions{display:flex;gap:2mm;flex-wrap:wrap}
+  .wishlist--shared .group__tools,
+  .wishlist--shared .group__drag,
+  .wishlist--shared .insert,
+  .wishlist--shared .group__add-row,
+  .wishlist--shared .group__row-del{display:none}
+  .wishlist--shared .group__name{cursor:default}
+  .wishlist--shared .group__name:hover{box-shadow:none}
+  .wishlist--shared .group__input{background:transparent}
+  .wishlist--shared .group__input::placeholder{color:transparent}
+  .wishlist--shared .group__done{cursor:default}
+  body.is-shared .appbar__tip,
+  body.is-shared #reverseBtn,
+  body.is-shared #dataBtn{display:none}
+
   /* btn */
   .btn{
     padding:2mm 4mm;
@@ -361,6 +392,52 @@
     font:10pt/1.45 "Consolas","Courier New",monospace;
     resize:vertical;
   }
+  .dialog__text--link{
+    height:auto;
+    min-height:18mm;
+    font-size:9pt;
+    word-break:break-all;
+  }
+  .dialog__logs-block{
+    margin-bottom:5mm;
+    border:.75pt solid var(--line);
+  }
+  .dialog__logs-summary{
+    display:flex;
+    align-items:center;
+    gap:2mm;
+    padding:2mm 3mm;
+    font-size:11pt;
+    font-weight:700;
+    list-style:none;
+    cursor:pointer;
+  }
+  .dialog__logs-summary:hover{background:var(--hover-bg)}
+  .dialog__logs-summary::-webkit-details-marker{display:none}
+  .dialog__logs-summary::before{
+    content:"▸";
+    color:var(--muted);
+    font-size:9pt;
+    line-height:1;
+  }
+  .dialog__logs-block[open] .dialog__logs-summary::before{content:"▾"}
+  .dialog__logs-block[open] .dialog__logs-summary{border-bottom:.75pt solid var(--line-soft)}
+  .dialog__logs-count{
+    min-width:5mm;
+    padding:.3mm 1.4mm;
+    border:.75pt solid var(--line-soft);
+    color:var(--muted);
+    font-size:8.5pt;
+    font-weight:400;
+    line-height:1.3;
+    text-align:center;
+  }
+  .dialog__logs-count--error{
+    border-color:var(--line);
+    background:var(--invert-bg);
+    color:var(--invert-text);
+  }
+  .dialog__logs-body{padding:3mm}
   .dialog__logs{
     max-height:30vh;
     overflow:auto;
@@ -379,6 +456,8 @@
     .appbar{width:auto;flex-wrap:wrap;gap:2mm 3mm;padding:2mm 3mm;margin-bottom:2mm}
     .appbar__tip{display:none}
     .appbar__status{font-size:8pt}
+    .sharebar{width:auto;padding:2mm 3mm;margin-bottom:2mm;gap:2mm}
+    .sharebar__text{min-width:100%}
     .btn{padding:1.5mm 2.5mm;font-size:9pt}
     .wishlist{width:auto;min-height:0;padding:5mm 3mm;margin-bottom:6mm}
     .wishlist__title{font-size:18pt;margin-bottom:4mm}
@@ -421,7 +500,7 @@
       --drag-dot-strong:transparent;
     }
     body{background:#fff;color:#000;padding:0}
-    .appbar,.group__tools,.group__drag,.insert,.group__row-del,.group__add-row{display:none}
+    .appbar,.sharebar,.group__tools,.group__drag,.insert,.group__row-del,.group__add-row{display:none}
     .group__input::placeholder{color:transparent}
     .dialog{display:none}
     .wishlist{width:auto;min-height:0;margin:0;padding:0;box-shadow:none}
@@ -437,7 +516,15 @@
   <button type="button" class="btn btn--ghost" id="dataBtn" title="Импорт и экспорт">Данные</button>
   <button type="button" class="btn btn--primary" id="printBtn">Печать / PDF</button>
 </div>
-<div class="wishlist">
+<div class="sharebar" id="shareBar" hidden>
+  <div class="sharebar__text"><b>Список по ссылке.</b> Режим просмотра: изменения не сохраняются.</div>
+  <div class="sharebar__actions">
+    <button type="button" class="btn btn--primary" id="shareAppendBtn">Добавить себе</button>
+    <button type="button" class="btn btn--ghost" id="shareReplaceBtn">Заменить мой</button>
+    <button type="button" class="btn btn--ghost" id="shareOpenOwnBtn">Открыть мой</button>
+  </div>
+</div>
+<div class="wishlist" id="ownWishlist">
   <h1 class="wishlist__title">Мой вишлист</h1>
 
   <table class="wishlist__table">
@@ -580,6 +667,14 @@
 
   <div class="insert insert--end"><button type="button" class="insert__btn">+ группа</button></div>
 </div>
+<div class="wishlist wishlist--shared" id="shareWishlist" hidden>
+  <h1 class="wishlist__title" id="shareTitle">Мой вишлист</h1>
+  <table class="wishlist__table">
+    <colgroup><col class="table-col table-col--gift"><col class="table-col table-col--price"><col class="table-col table-col--shop"></colgroup>
+    <tr><th class="wishlist__th">Подарок</th><th class="wishlist__th">Цена</th><th class="wishlist__th">Где купить</th></tr>
+  </table>
+  <div id="shareGroups"></div>
+</div>
 <dialog class="dialog" id="dataDialog">
   <form method="dialog" class="dialog__form">
     <h2 class="dialog__title">Данные вишлиста</h2>
@@ -593,6 +688,7 @@
       </div>
       <div class="dialog__actions">
         <button type="button" class="btn btn--ghost" id="chatTextBtn">Текст для чата</button>
+        <button type="button" class="btn btn--ghost" id="shareLinkBtn">Поделиться ссылкой</button>
       </div>
       <div class="dialog__preview" id="chatPreview" hidden>
         <textarea class="dialog__text" id="chatText" readonly spellcheck="false"></textarea>
@@ -602,22 +698,35 @@
           <button type="button" class="btn btn--ghost" id="downloadChatBtn">Скачать .txt</button>
         </div>
       </div>
+      <div class="dialog__preview" id="sharePreview" hidden>
+        <textarea class="dialog__text dialog__text--link" id="shareLink" readonly spellcheck="false"></textarea>
+        <p class="dialog__hint" id="shareStatus"></p>
+        <p class="dialog__hint">Ссылка содержит сам список: отправляйте её только тем, кому хотите показать подарки.</p>
+        <div class="dialog__actions">
+          <button type="button" class="btn btn--ghost" id="copyShareBtn">Скопировать ссылку</button>
+        </div>
+      </div>
     </section>
     <section class="dialog__section">
       <h3 class="dialog__subtitle">Импорт</h3>
       <input type="file" class="dialog__file" id="importFile" accept=".json,application/json">
       <p class="dialog__hint">После выбора файла спросим: заменить текущий вишлист или добавить группы.</p>
     </section>
-    <section class="dialog__section">
-      <h3 class="dialog__subtitle">Логи</h3>
-      <p class="dialog__hint">Последние события сохранения. Скопируйте их, если что-то не работает.</p>
-      <pre class="dialog__logs" id="logView"></pre>
-      <p class="dialog__hint" id="logStatus"></p>
-      <div class="dialog__actions">
-        <button type="button" class="btn btn--ghost" id="copyLogsBtn">Скопировать логи</button>
-        <button type="button" class="btn btn--ghost" id="clearLogsBtn">Очистить</button>
+    <details class="dialog__logs-block" id="logsBlock">
+      <summary class="dialog__logs-summary">
+        <span class="dialog__logs-title">Логи</span>
+        <span class="dialog__logs-count" id="logCount" title="Записей: 0">0</span>
+      </summary>
+      <div class="dialog__logs-body">
+        <p class="dialog__hint">Последние события сохранения. Скопируйте их, если что-то не работает.</p>
+        <pre class="dialog__logs" id="logView"></pre>
+        <p class="dialog__hint" id="logStatus"></p>
+        <div class="dialog__actions">
+          <button type="button" class="btn btn--ghost" id="copyLogsBtn">Скопировать логи</button>
+          <button type="button" class="btn btn--ghost" id="clearLogsBtn">Очистить</button>
+        </div>
       </div>
-    </section>
+    </details>
     <div class="dialog__actions">
       <button type="submit" class="btn btn--ghost">Закрыть</button>
     </div>
@@ -638,6 +747,14 @@
   var chatPreview = document.getElementById('chatPreview');
   var chatTextArea = document.getElementById('chatText');
   var chatStatus = document.getElementById('chatStatus');
+  var ownWishlist = document.getElementById('ownWishlist');
+  var shareWishlist = document.getElementById('shareWishlist');
+  var shareTitleEl = document.getElementById('shareTitle');
+  var shareGroupsEl = document.getElementById('shareGroups');
+  var shareBar = document.getElementById('shareBar');
+  var sharePreview = document.getElementById('sharePreview');
+  var shareLinkArea = document.getElementById('shareLink');
+  var shareStatus = document.getElementById('shareStatus');
   var draggedGroup = null;
 
   var STORAGE_KEY = 'wishlist:v1';
@@ -651,6 +768,8 @@
   var logBuffer = [];
   var logView = document.getElementById('logView');
   var logStatus = document.getElementById('logStatus');
+  var logsBlock = document.getElementById('logsBlock');
+  var logCount = document.getElementById('logCount');
   var themeBtn = document.getElementById('themeBtn');
 
   function detailText(details) {
@@ -671,10 +790,26 @@
     }).join('\n');
   }
 
+  function updateLogCount() {
+    if (!logCount) return;
+    var errors = 0;
+    var warns = 0;
+    logBuffer.forEach(function (entry) {
+      if (entry.level === 'error') errors++;
+      else if (entry.level === 'warn') warns++;
+    });
+    logCount.textContent = String(logBuffer.length);
+    logCount.title = 'Записей: ' + logBuffer.length +
+      (errors ? ', ошибок: ' + errors : '') +
+      (warns ? ', предупреждений: ' + warns : '');
+    logCount.classList.toggle('dialog__logs-count--error', errors > 0);
+  }
+
   function renderLogs() {
     if (!logView) return;
     logView.textContent = logText();
-    logView.scrollTop = logView.scrollHeight;
+    updateLogCount();
+    if (!logsBlock || logsBlock.open) logView.scrollTop = logView.scrollHeight;
   }
 
   function persistLogs() {
@@ -718,6 +853,12 @@
     persistLogs();
     renderLogs();
     if (logStatus) logStatus.textContent = 'Логи очищены.';
+  }
+
+  if (logsBlock) {
+    logsBlock.addEventListener('toggle', function () {
+      if (logsBlock.open && logView) logView.scrollTop = logView.scrollHeight;
+    });
   }
 
   loadLogs();
@@ -992,6 +1133,352 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
   }
 
+  var SHARE_PARAM = 'share';
+  var SHARE_WARN_LENGTH = 1800;
+  var SHARE_MAX_LENGTH = 3500;
+  var sharedMode = false;
+  var sharedState = null;
+
+  function limitText(value, max) {
+    return String(value == null ? '' : value).trim().slice(0, max);
+  }
+
+  function utf8Encode(text) {
+    if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(text);
+    var bin = unescape(encodeURIComponent(text));
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+
+  function utf8Decode(bytes) {
+    if (typeof TextDecoder !== 'undefined') return new TextDecoder().decode(bytes);
+    var bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return decodeURIComponent(escape(bin));
+  }
+
+  function bytesToBase64Url(bytes) {
+    var bin = '';
+    var step = 0x8000;
+    for (var i = 0; i < bytes.length; i += step) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
+    }
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function base64UrlToBytes(value) {
+    var text = String(value || '').replace(/-/g, '+').replace(/_/g, '/').replace(/\s+/g, '');
+    while (text.length % 4) text += '=';
+    var bin = atob(text);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+
+  function concatBytes(chunks, total) {
+    if (!chunks.length) return new Uint8Array(0);
+    if (chunks.length === 1) return chunks[0];
+    var out = new Uint8Array(total);
+    var offset = 0;
+    chunks.forEach(function (chunk) {
+      out.set(chunk, offset);
+      offset += chunk.length;
+    });
+    return out;
+  }
+
+  function pipeBytes(bytes, stream, maxBytes) {
+    var reader = new Blob([bytes]).stream().pipeThrough(stream).getReader();
+    var chunks = [];
+    var total = 0;
+    function read() {
+      return reader.read().then(function (result) {
+        if (result.done) return concatBytes(chunks, total);
+        total += result.value.length;
+        if (maxBytes && total > maxBytes) {
+          try { reader.cancel(); } catch (e) {}
+          throw new Error('share too large');
+        }
+        chunks.push(result.value);
+        return read();
+      });
+    }
+    return read();
+  }
+
+  function deflateBytes(bytes) {
+    if (typeof CompressionStream === 'undefined') return Promise.reject(new Error('no CompressionStream'));
+    return pipeBytes(bytes, new CompressionStream('deflate'));
+  }
+
+  function inflateBytes(bytes) {
+    if (typeof DecompressionStream === 'undefined') return Promise.reject(new Error('no DecompressionStream'));
+    return pipeBytes(bytes, new DecompressionStream('deflate'), 262144);
+  }
+
+  function buildSharePayload(indices) {
+    var state = readState();
+    var list = Array.isArray(indices)
+      ? indices.map(function (i) { return state.groups[i]; }).filter(Boolean)
+      : state.groups;
+    var groups = list.map(function (group) {
+      var rows = (Array.isArray(group.rows) ? group.rows : []).map(function (row) {
+        return [
+          limitText(row.gift, 500),
+          limitText(row.price, 120),
+          limitText(row.shop, 300),
+          row.done ? 1 : 0
+        ];
+      }).filter(function (row) {
+        return row[0] || row[1] || row[2] || row[3];
+      });
+      return [limitText(group.title, 200) || 'Без названия', rows];
+    }).filter(function (group) { return group[1].length; });
+    return {
+      v: 1,
+      t: limitText(state.title, 200) || 'Мой вишлист',
+      g: groups
+    };
+  }
+
+  function encodeShareState(indices) {
+    var payload = buildSharePayload(indices);
+    if (!payload.g.length) return Promise.reject(new Error('empty share'));
+    var bytes = utf8Encode(JSON.stringify(payload));
+    var plain = '1u' + bytesToBase64Url(bytes);
+    return deflateBytes(bytes).then(function (packed) {
+      var deflated = '1d' + bytesToBase64Url(packed);
+      return deflated.length < plain.length ? deflated : plain;
+    }, function () {
+      return plain;
+    });
+  }
+
+  function shareBaseUrl() {
+    try {
+      var url = new URL(window.location.href);
+      url.hash = '';
+      url.search = '';
+      return url.toString();
+    } catch (e) {
+      return String(window.location.href).split('#')[0].split('?')[0];
+    }
+  }
+
+  function makeShareLink(indices) {
+    return encodeShareState(indices).then(function (code) {
+      return shareBaseUrl() + '#' + SHARE_PARAM + '=' + code;
+    });
+  }
+
+  function normalizeSharePayload(payload) {
+    if (!payload || payload.v !== 1 || !Array.isArray(payload.g)) {
+      throw new Error('bad share payload');
+    }
+    var groups = [];
+    var totalRows = 0;
+    payload.g.slice(0, 100).forEach(function (group) {
+      if (!Array.isArray(group)) return;
+      var title = limitText(group[0], 200) || 'Без названия';
+      var rawRows = Array.isArray(group[1]) ? group[1] : [];
+      var rows = [];
+      rawRows.slice(0, 500).forEach(function (row) {
+        if (!Array.isArray(row)) return;
+        var gift = limitText(row[0], 500);
+        var price = limitText(row[1], 120);
+        var shop = limitText(row[2], 300);
+        var done = !!row[3];
+        if (!gift && !price && !shop && !done) return;
+        rows.push({ gift: gift, price: price, shop: shop, done: done });
+      });
+      if (rows.length) {
+        totalRows += rows.length;
+        if (totalRows > 2000) throw new Error('share too large');
+        groups.push({ title: title, rows: rows });
+      }
+    });
+    if (!groups.length) throw new Error('empty share payload');
+    return {
+      app: 'wishlist',
+      version: 1,
+      title: limitText(payload.t, 200) || 'Мой вишлист',
+      groups: groups
+    };
+  }
+
+  function decodeShareCode(code) {
+    var value = String(code || '').trim();
+    if (value.length > 131072) return Promise.reject(new Error('share code too long'));
+    var kind = value.slice(0, 2);
+    var body = value.slice(2);
+    if (kind !== '1d' && kind !== '1u') return Promise.reject(new Error('unknown share format'));
+    var bytes;
+    try {
+      bytes = base64UrlToBytes(body);
+    } catch (e) {
+      return Promise.reject(new Error('bad share base64'));
+    }
+    var data = kind === '1d' ? inflateBytes(bytes) : Promise.resolve(bytes);
+    return data.then(function (out) {
+      var json;
+      try {
+        json = utf8Decode(out);
+      } catch (e) {
+        throw new Error('bad share text');
+      }
+      var payload;
+      try {
+        payload = JSON.parse(json);
+      } catch (e) {
+        throw new Error('bad share json');
+      }
+      return normalizeSharePayload(payload);
+    });
+  }
+
+  function readShareCode() {
+    var raw = '';
+    try {
+      var hash = window.location.hash || '';
+      var fromHash = hash.match(/(?:^#|&)share=([^&]+)/);
+      if (fromHash) raw = decodeURIComponent(fromHash[1]);
+      if (!raw) {
+        var search = window.location.search || '';
+        var fromQuery = search.match(/[?&]share=([^&]+)/);
+        if (fromQuery) raw = decodeURIComponent(fromQuery[1]);
+      }
+    } catch (e) {
+      return '';
+    }
+    return String(raw || '').trim();
+  }
+
+  function clearShareParam() {
+    try {
+      var url = new URL(window.location.href);
+      url.hash = '';
+      if (url.searchParams && url.searchParams.has(SHARE_PARAM)) {
+        url.searchParams.delete(SHARE_PARAM);
+      }
+      window.history.replaceState(null, '', url.pathname + (url.search || '') + url.hash);
+    } catch (e) {
+      try { window.location.hash = ''; } catch (e2) {}
+    }
+  }
+
+  function makeSharedGroup(group) {
+    var section = makeGroup(group.title, group.rows);
+    Array.prototype.forEach.call(section.querySelectorAll('.group__input'), function (el) {
+      el.readOnly = true;
+      el.tabIndex = -1;
+    });
+    Array.prototype.forEach.call(section.querySelectorAll('.group__checkbox'), function (el) {
+      el.disabled = true;
+    });
+    return section;
+  }
+
+  function enterShareMode(state) {
+    sharedMode = true;
+    sharedState = state;
+    document.body.classList.add('is-shared');
+    ownWishlist.hidden = true;
+    shareWishlist.hidden = false;
+    shareBar.hidden = false;
+    shareTitleEl.textContent = state.title || 'Мой вишлист';
+    shareGroupsEl.innerHTML = '';
+    state.groups.forEach(function (group) {
+      shareGroupsEl.appendChild(makeSharedGroup(group));
+    });
+    setStatus('Просмотр по ссылке');
+  }
+
+  function resetShareView() {
+    sharedMode = false;
+    sharedState = null;
+    document.body.classList.remove('is-shared');
+    shareBar.hidden = true;
+    shareWishlist.hidden = true;
+    ownWishlist.hidden = false;
+    shareGroupsEl.innerHTML = '';
+  }
+
+  function copySharedGroups(groups) {
+    return groups.map(function (group) {
+      return {
+        title: group.title,
+        rows: group.rows.map(function (row) {
+          return { gift: row.gift, price: row.price, shop: row.shop, done: !!row.done };
+        })
+      };
+    });
+  }
+
+  function loadOwnState(callback) {
+    Store.load(function (raw, source) {
+      var own = null;
+      if (raw) {
+        try {
+          var parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.groups)) own = parsed;
+        } catch (e) {
+          logEvent('warn', 'share.own.parse', { error: String(e) });
+        }
+      }
+      callback(own, source);
+    });
+  }
+
+  function addSharedToOwn() {
+    if (!sharedState) return;
+    var shared = sharedState;
+    setStatus('Загрузка…');
+    loadOwnState(function (own, source) {
+      var state = own || { app: 'wishlist', version: 1, title: 'Мой вишлист', groups: [] };
+      state.groups = (Array.isArray(state.groups) ? state.groups : []).concat(copySharedGroups(shared.groups));
+      resetShareView();
+      clearShareParam();
+      applyState(state, 'replace');
+      saveNow();
+      setStatus('Добавлено в мой список');
+      logEvent('info', 'share.append', { groups: shared.groups.length, source: source });
+    });
+  }
+
+  function replaceWithShared() {
+    if (!sharedState) return;
+    if (!window.confirm('Заменить ваш вишлист списком из ссылки?')) return;
+    var state = {
+      app: 'wishlist',
+      version: 1,
+      title: sharedState.title || 'Мой вишлист',
+      groups: copySharedGroups(sharedState.groups)
+    };
+    resetShareView();
+    clearShareParam();
+    applyState(state, 'replace');
+    saveNow();
+    setStatus('Список заменён');
+    logEvent('info', 'share.replace', { groups: state.groups.length });
+  }
+
+  function openOwnWishlist() {
+    resetShareView();
+    clearShareParam();
+    setStatus('Загрузка…');
+    loadOwnState(function (own, source) {
+      if (own) {
+        applyState(own, 'replace');
+        if (source === 'local' && Store.inTelegram) saveNow();
+        setStatus(source === 'cloud' ? 'Сохранено в Telegram' : 'Сохранено локально');
+      } else {
+        setStatus(Store.inTelegram ? 'Telegram' : 'Локально');
+      }
+      logEvent('info', 'share.open.own', { source: source, hasData: !!own });
+    });
+  }
+
   function chunkString(str, maxBytes) {
     if (typeof TextEncoder === 'undefined') {
       var fallback = [];
@@ -1263,6 +1750,7 @@
   }
 
   function saveValue(value) {
+    if (sharedMode) return;
     if (saving) {
       queuedValue = value;
       dirty = true;
@@ -1303,6 +1791,7 @@
   }
 
   function saveNow() {
+    if (sharedMode) return;
     if (saveTimer) {
       clearTimeout(saveTimer);
       saveTimer = null;
@@ -1315,13 +1804,14 @@
   }
 
   function scheduleSave() {
+    if (sharedMode) return;
     dirty = true;
     if (saveTimer) clearTimeout(saveTimer);
     saveTimer = setTimeout(saveNow, Store.inTelegram ? 600 : 350);
   }
 
   window.addEventListener('pagehide', function () {
-    if (!dirty) return;
+    if (sharedMode || !dirty) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(readState()));
       localStorage.setItem(PENDING_KEY, '1');
@@ -1329,6 +1819,7 @@
   });
 
   document.addEventListener('visibilitychange', function () {
+    if (sharedMode) return;
     if (document.visibilityState === 'hidden' && dirty) saveNow();
   });
 
@@ -1437,6 +1928,9 @@
     chatPreview.hidden = true;
     chatTextArea.value = '';
     chatStatus.textContent = '';
+    sharePreview.hidden = true;
+    shareLinkArea.value = '';
+    shareStatus.textContent = '';
     if (typeof dialog.showModal === 'function') dialog.showModal();
     else dialog.setAttribute('open', '');
   }
@@ -1480,6 +1974,52 @@
       chatStatus.textContent = ok
         ? 'Скопировано в буфер — вставьте в чат.'
         : 'Не удалось скопировать — выделите текст вручную.';
+    });
+  }
+
+  function shareLinkClick() {
+    var indices = selectedGroupIndexes();
+    if (!indices.length) {
+      window.alert('Выберите хотя бы одну группу.');
+      return;
+    }
+    sharePreview.hidden = false;
+    shareLinkArea.value = '';
+    shareStatus.textContent = 'Готовим ссылку…';
+    makeShareLink(indices).then(function (link) {
+      shareLinkArea.value = link;
+      var length = link.length;
+      if (length > SHARE_MAX_LENGTH) {
+        shareStatus.textContent = 'Ссылка очень длинная (' + length + ' симв.). Приложения могут её обрезать — выберите меньше групп или скачайте JSON.';
+      } else if (length > SHARE_WARN_LENGTH) {
+        shareStatus.textContent = 'Ссылка длинная (' + length + ' симв.). Проверьте, что она не обрезалась при отправке.';
+        copyText(link, function (ok) {
+          if (ok) shareStatus.textContent += ' Скопировано.';
+        });
+      } else {
+        shareStatus.textContent = 'Ссылка готова (' + length + ' симв.).';
+        copyText(link, function (ok) {
+          if (ok) shareStatus.textContent = 'Ссылка скопирована (' + length + ' симв.).';
+        });
+      }
+      sharePreview.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      logEvent('info', 'share.make', {
+        groups: indices.length,
+        chars: length,
+        compressed: link.indexOf('#share=1d') >= 0
+      });
+    }, function (err) {
+      shareStatus.textContent = 'Не удалось создать ссылку: в выбранных группах нет записей.';
+      logEvent('warn', 'share.make.fail', { error: String(err && err.message || err) });
+    });
+  }
+
+  function copyShareClick() {
+    if (!shareLinkArea.value) return;
+    copyText(shareLinkArea.value, function (ok) {
+      shareStatus.textContent = ok
+        ? 'Ссылка скопирована.'
+        : 'Не удалось скопировать — выделите ссылку вручную.';
     });
   }
 
@@ -1677,6 +2217,11 @@
   document.getElementById('exportSelectedBtn').addEventListener('click', function () { exportGroupsClick(true); });
   document.getElementById('chatTextBtn').addEventListener('click', chatTextClick);
   document.getElementById('copyChatBtn').addEventListener('click', copyChatClick);
+  document.getElementById('shareLinkBtn').addEventListener('click', shareLinkClick);
+  document.getElementById('copyShareBtn').addEventListener('click', copyShareClick);
+  document.getElementById('shareAppendBtn').addEventListener('click', addSharedToOwn);
+  document.getElementById('shareReplaceBtn').addEventListener('click', replaceWithShared);
+  document.getElementById('shareOpenOwnBtn').addEventListener('click', openOwnWishlist);
   document.getElementById('downloadChatBtn').addEventListener('click', function () {
     if (!chatTextArea.value) return;
     downloadText(chatTextArea.value);
@@ -1697,6 +2242,55 @@
     logEvent('error', 'app.rejection', { reason: String(event.reason) });
   });
 
+  function finishStart(source, raw) {
+    var user = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+    logEvent('info', 'app.start', {
+      telegram: !!tg,
+      inTelegram: Store.inTelegram,
+      initData: !!(tg && tg.initData),
+      platform: (tg && tg.platform) || '',
+      version: (tg && tg.version) || '',
+      user: user ? user.id : null,
+      username: user && user.username ? user.username : null,
+      source: source,
+      shared: sharedMode,
+      pending: Store.inTelegram ? Store.isPending() : false,
+      theme: resolveTheme(),
+      themeMode: themeMode
+    });
+    if (sharedMode) {
+      setStatus('Просмотр по ссылке');
+      return;
+    }
+    if (!Store.inTelegram) {
+      setStatus('Локально');
+      return;
+    }
+    if (source === 'cloud') {
+      setStatus('Сохранено в Telegram');
+    } else if (source === 'local') {
+      setStatus('Сохранено локально');
+      if (raw) saveNow();
+    } else {
+      setStatus('Telegram');
+    }
+  }
+
+  function startNormal() {
+    Store.load(function (raw, source) {
+      if (raw) {
+        try {
+          var data = JSON.parse(raw);
+          if (data && Array.isArray(data.groups)) applyState(data, 'replace');
+          else logEvent('warn', 'state.parse.empty');
+        } catch (e) {
+          logEvent('error', 'state.parse.fail', { error: String(e) });
+        }
+      }
+      finishStart(source, raw);
+    });
+  }
+
   function init() {
     groups().forEach(function (group) {
       if (!group.dataset.id) group.dataset.id = uid('group');
@@ -1708,43 +2302,33 @@
       }
     });
     refresh();
-    Store.load(function (raw, source) {
-      if (raw) {
-        try {
-          var data = JSON.parse(raw);
-          if (data && Array.isArray(data.groups)) applyState(data, 'replace');
-          else logEvent('warn', 'state.parse.empty');
-        } catch (e) {
-          logEvent('error', 'state.parse.fail', { error: String(e) });
-        }
-      }
-      var user = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
-      logEvent('info', 'app.start', {
-        telegram: !!tg,
-        inTelegram: Store.inTelegram,
-        initData: !!(tg && tg.initData),
-        platform: (tg && tg.platform) || '',
-        version: (tg && tg.version) || '',
-        user: user ? user.id : null,
-        username: user && user.username ? user.username : null,
-        source: source,
-        pending: Store.inTelegram ? Store.isPending() : false,
-        theme: resolveTheme(),
-        themeMode: themeMode
+    var shareCode = readShareCode();
+    if (shareCode) {
+      decodeShareCode(shareCode).then(function (state) {
+        enterShareMode(state);
+        var rows = state.groups.reduce(function (total, group) {
+          return total + group.rows.length;
+        }, 0);
+        logEvent('info', 'share.open', {
+          groups: state.groups.length,
+          rows: rows,
+          chars: shareCode.length
+        });
+        finishStart('share', null);
+      }, function (err) {
+        clearShareParam();
+        logEvent('warn', 'share.open.fail', {
+          error: String(err && err.message || err),
+          chars: shareCode.length
+        });
+        startNormal();
+        window.setTimeout(function () {
+          window.alert('Не удалось открыть ссылку: данные повреждены или обрезаны. Показан ваш список.');
+        }, 0);
       });
-      if (!Store.inTelegram) {
-        setStatus('Локально');
-        return;
-      }
-      if (source === 'cloud') {
-        setStatus('Сохранено в Telegram');
-      } else if (source === 'local') {
-        setStatus('Сохранено локально');
-        if (raw) saveNow();
-      } else {
-        setStatus('Telegram');
-      }
-    });
+    } else {
+      startNormal();
+    }
     if (tg) {
       try {
         tg.ready();
@@ -1759,10 +2343,17 @@
     applyState: applyState,
     buildExport: buildExport,
     buildChatText: buildChatText,
+    buildSharePayload: buildSharePayload,
+    encodeShareState: encodeShareState,
+    decodeShareCode: decodeShareCode,
+    makeShareLink: makeShareLink,
+    readShareCode: readShareCode,
+    enterShareMode: enterShareMode,
     saveNow: saveNow,
     chunkString: chunkString,
     groups: groups,
-    Store: Store
+    Store: Store,
+    isShared: function () { return sharedMode; }
   };
 
   init();
