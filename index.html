@@ -164,8 +164,6 @@
   .wishlist--shared .group__row-del{display:none}
   .wishlist--shared .group__name{cursor:default}
   .wishlist--shared .group__name:hover{box-shadow:none}
-  .wishlist--shared .group__input{background:transparent}
-  .wishlist--shared .group__input::placeholder{color:transparent}
   .wishlist--shared .group__done{cursor:default}
   body.is-shared .appbar__tip,
   body.is-shared #reverseBtn,
@@ -289,6 +287,13 @@
     color:inherit;
     padding:0;
     outline:none;
+  }
+  .group__text{
+    display:block;
+    flex:1;
+    min-width:0;
+    white-space:pre-wrap;
+    overflow-wrap:anywhere;
   }
   .group__cell--gift .group__input{flex:1}
   .group__field--shop{gap:1.6mm}
@@ -1267,9 +1272,13 @@
 
   function makeSharedGroup(group) {
     var section = makeGroup(group.title, group.rows);
-    Array.prototype.forEach.call(section.querySelectorAll('.group__input'), function (el) {
-      el.readOnly = true;
-      el.tabIndex = -1;
+    Array.prototype.forEach.call(section.querySelectorAll('.group__row'), function (tr) {
+      Array.prototype.forEach.call(tr.querySelectorAll('.group__input'), function (el) {
+        var value = document.createElement('span');
+        value.className = 'group__text';
+        value.textContent = el.value;
+        el.parentNode.replaceChild(value, el);
+      });
     });
     Array.prototype.forEach.call(section.querySelectorAll('.group__checkbox'), function (el) {
       el.disabled = true;
