@@ -138,6 +138,7 @@
   }
   .appbar__tip{flex:1}
   .appbar__status{flex:0 0 auto;color:var(--muted);font-size:8.5pt;white-space:nowrap}
+  .appbar__version{flex:0 0 auto;color:var(--muted);font-size:8.5pt;white-space:nowrap}
   .appbar__theme{padding:2mm 3mm;white-space:nowrap}
 
   /* share */
@@ -461,6 +462,7 @@
     .appbar{width:auto;flex-wrap:wrap;gap:2mm 3mm;padding:2mm 3mm;margin-bottom:2mm}
     .appbar__tip{display:none}
     .appbar__status{font-size:8pt}
+    .appbar__version{font-size:8pt}
     .sharebar{width:auto;padding:2mm 3mm;margin-bottom:2mm;gap:2mm}
     .sharebar__text{min-width:100%}
     .btn{padding:1.5mm 2.5mm;font-size:9pt}
@@ -516,6 +518,7 @@
 <div class="appbar">
   <span class="appbar__tip"><b>Настройка:</b> ↑↓ / перетаскивание · × удалить · + строка внизу группы</span>
   <span class="appbar__status" id="saveStatus"></span>
+  <span class="appbar__version" id="appVersion" title="Версия приложения"></span>
   <button type="button" class="btn btn--ghost appbar__theme" id="themeBtn" title="Тема: авто" aria-label="Тема: авто">◐ Авто</button>
   <button type="button" class="btn btn--ghost" id="reverseBtn" title="Перевернуть порядок групп">↕ Развернуть</button>
   <button type="button" class="btn btn--ghost" id="dataBtn" title="Импорт и экспорт">Данные</button>
@@ -618,6 +621,7 @@
     '<button type="button" class="group__tool" data-act="remove" title="Удалить группу" aria-label="Удалить группу">×</button>' +
     '</span>';
   var statusEl = document.getElementById('saveStatus');
+  var versionEl = document.getElementById('appVersion');
   var dialog = document.getElementById('dataDialog');
   var exportGroups = document.getElementById('exportGroups');
   var importFile = document.getElementById('importFile');
@@ -639,6 +643,7 @@
   var TG_META_KEY = 'wishlist_meta';
   var TG_CHUNK_PREFIX = 'wishlist_chunk_';
   var tg = window.Telegram && window.Telegram.WebApp;
+  var APP_VERSION = '1.0';
 
   var LOG_KEY = 'wishlist:logs';
   var LOG_LIMIT = 200;
@@ -1657,6 +1662,31 @@
     if (statusEl) statusEl.textContent = text || '';
   }
 
+  function two(n) {
+    return n < 10 ? '0' + n : String(n);
+  }
+
+  function buildParts() {
+    var d = new Date(document.lastModified);
+    if (isNaN(d.getTime())) return null;
+    return {
+      date: two(d.getDate()) + '.' + two(d.getMonth() + 1),
+      time: two(d.getHours()) + ':' + two(d.getMinutes())
+    };
+  }
+
+  function buildStamp() {
+    var p = buildParts();
+    return p ? p.date + ' ' + p.time : '';
+  }
+
+  function renderVersion() {
+    if (!versionEl) return;
+    var p = buildParts();
+    versionEl.textContent = 'v' + APP_VERSION + (p ? ' · ' + p.date : '');
+    versionEl.title = 'Версия ' + APP_VERSION + (p ? ' · файл от ' + p.date + ' ' + p.time : '');
+  }
+
   function saveValue(value) {
     if (sharedMode) return;
     if (saving) {
@@ -2158,6 +2188,8 @@
       initData: !!(tg && tg.initData),
       platform: (tg && tg.platform) || '',
       version: (tg && tg.version) || '',
+      appVersion: APP_VERSION,
+      build: buildStamp(),
       user: user ? user.id : null,
       username: user && user.username ? user.username : null,
       source: source,
@@ -2202,6 +2234,7 @@
   }
 
   function init() {
+    renderVersion();
     refresh();
     var shareCode = readShareCode();
     if (shareCode) {
@@ -2254,6 +2287,8 @@
     chunkString: chunkString,
     groups: groups,
     Store: Store,
+    version: APP_VERSION,
+    build: buildStamp,
     isShared: function () { return sharedMode; }
   };
 
